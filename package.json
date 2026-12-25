@@ -1,0 +1,96 @@
+{
+  "name": "novacode-ide",
+  "productName": "NovaCode",
+  "version": "1.1.0",
+  "description": "NovaCode 1.1 — 基于 Electron、Monaco Editor 与 xterm.js 的全功能桌面 IDE，支持 JSON 配置中心、VS Code 扩展（VSIX）、SSH 远程开发与多语言界面",
+  "main": "electron/main.js",
+  "author": "NovaCode Team",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k \"vite --port 5173 --strictPort\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
+    "build": "vite build",
+    "start": "npm run build && electron .",
+    "rebuild": "electron-rebuild -f -w node-pty",
+    "postinstall": "node scripts/postinstall.cjs",
+    "dist:linux": "npm run build && electron-builder --linux AppImage tar.gz",
+    "dist:win": "npm run build && electron-builder --win nsis portable",
+    "pack:win": "npm run build && electron-packager . NovaCode --platform=win32 --arch=x64 --out=release --overwrite --asar --prune=true --ignore=^/src --ignore=^/demo-workspace --ignore=^/release --ignore=^/scripts",
+    "pack:dir": "npm run build && electron-builder --dir",
+    "smoke": "node scripts/smoke-test.mjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-search": "^0.16.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
+    "chokidar": "^4.0.3",
+    "lucide": "^1.96.0",
+    "monaco-editor": "^0.58.0",
+    "node-pty": "^1.1.0",
+    "ssh2": "^1.17.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@electron/rebuild": "^4.2.1",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "vite": "^8.4.6",
+    "wait-on": "^9.0.1"
+  },
+  "build": {
+    "appId": "com.novacode.ide",
+    "productName": "NovaCode",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "demo-workspace",
+        "to": "demo-workspace",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/node-pty/**/*"
+    ],
+    "npmRebuild": false,
+    "linux": {
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
+      "category": "Development",
+      "icon": "build/icon.png",
+      "executableName": "novacode"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NovaCode"
+    },
+    "portable": {
+      "artifactName": "NovaCode-${version}-portable.exe"
+    }
+  }
+}

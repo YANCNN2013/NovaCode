@@ -1,0 +1,11 @@
+{
+  "name": "novacode-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NovaCode 内置示例项目：一个零依赖的任务规划工具，用于演示编辑、运行、调试、测试、Git 与 AI 功能。",
+  "scripts": {
+    "start": "node src/app.js",
+    "test": "node --test tests/store.test.js"
+  }
+}

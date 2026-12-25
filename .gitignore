@@ -1,0 +1,35 @@
+# 依赖
+node_modules/
+
+# 构建产物与打包输出
+dist/
+release/
+out/
+coverage/
+*.tsbuildinfo
+
+# 构建日志与临时标记
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+dist-win.log
+dist-win.exit
+
+# 本地环境与缓存
+.env
+.env.*
+!.env.example
+.cache/
+.vite/
+*.local
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini

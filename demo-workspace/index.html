@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaCode Demo · 冲刺看板</title>
+  <link rel="stylesheet" href="styles/dashboard.css" />
+</head>
+<body>
+  <main class="board">
+    <header class="hero">
+      <span class="eyebrow">NovaCode Demo</span>
+      <h1>冲刺看板</h1>
+      <p>一个用于演示 HTML / CSS / JavaScript 编辑体验的静态页面，无需安装任何依赖。</p>
+    </header>
+    <section class="stats">
+      <article><strong>6</strong><span>任务总数</span></article>
+      <article><strong>25%</strong><span>完成进度</span></article>
+      <article><strong>2 小时 50 分</strong><span>剩余工时</span></article>
+    </section>
+    <section class="columns">
+      <div class="column">
+        <h2>高优先级</h2>
+        <div class="card high"><b>梳理项目需求与验收标准</b><span>45 分钟</span></div>
+        <div class="card high"><b>设计任务数据模型</b><span>30 分钟</span></div>
+      </div>
+      <div class="column">
+        <h2>普通</h2>
+        <div class="card normal"><b>实现任务筛选与排序</b><span>60 分钟</span></div>
+        <div class="card normal"><b>补充单元测试</b><span>40 分钟</span></div>
+      </div>
+      <div class="column">
+        <h2>低优先级</h2>
+        <div class="card low"><b>整理发布说明</b><span>20 分钟</span></div>
+        <div class="card low"><b>优化控制台输出格式</b><span>15 分钟</span></div>
+      </div>
+    </section>
+    <footer>在 NovaCode 中打开 <code>src/app.js</code>，按 <kbd>F5</kbd> 调试，或按 <kbd>Ctrl+F5</kbd> 直接运行。</footer>
+  </main>
+</body>
+</html>

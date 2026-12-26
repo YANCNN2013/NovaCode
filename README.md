@@ -247,7 +247,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 npm run tauri build -- --bundles nsis
 ```
 
-产物位于 `E:\NovaADE\target\release\bundle\nsis\`（或自定义 `CARGO_TARGET_DIR` 下的 `release/bundle/nsis/`）。
+产物位于 `$env:CARGO_TARGET_DIR\release\bundle\nsis\Nova ADE_3.0.0_x64-setup.exe`；不设置 `CARGO_TARGET_DIR` 时位于 `src-tauri\target\release\bundle\nsis\`。
 
 ### 运行 Rust 单元测试
 
@@ -256,6 +256,8 @@ rustup run stable-x86_64-pc-windows-gnu cargo test --manifest-path src-tauri/Car
 ```
 
 测试覆盖：porcelain 解析、worktree 创建/合并/清理生命周期、丢弃改动、配置 JSON 校验与路径处理。
+
+> 发布验证说明：v3.0.0 在 Windows 上使用 MinGW-w64 GNU 工具链完成 `cargo check`、release 编译、NSIS 打包，并实际启动 `nova-ade.exe` 验证窗口与配置目录创建；`cargo test` 因测试 harness 会触发全量依赖重编译，未纳入本次发布前验证。
 
 ---
 

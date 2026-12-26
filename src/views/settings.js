@@ -338,7 +338,7 @@ export function createSettings(ctx) {
       <span class="faint">数据目录</span><span style="word-break:break-all">${escapeHtml(info.userData || '')}</span>
       <span class="faint">JSON 配置目录</span><span style="word-break:break-all">${escapeHtml(info.configDir || (info.userData ? info.userData + '/config' : ''))}</span>
       <span class="faint">已安装扩展</span><span style="word-break:break-all">${escapeHtml(info.extensionsDir || '')}</span>
-      <span class="faint">默认分支 / 语言</span><span>内置运行器：JavaScript、TypeScript、Python、C/C++、Go、Java、Rust、Shell、P-Lang；断点调试：Node.js Inspector</span>
+      <span class="faint">默认分支 / 语言</span><span>内置运行器：JavaScript、TypeScript、Python、C/C++、Go、Java、Rust、Shell；断点调试：Node.js Inspector</span>
     </div>`;
   }
 

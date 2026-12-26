@@ -23,11 +23,6 @@ const MODULES = [
     desc: '使用 Monaco 内置格式化器整理 HTML、CSS、JSON、TypeScript 与 JavaScript 代码，可配合保存时格式化。'
   },
   {
-    id: 'plang', name: 'P-Lang 语言支持', icon: 'FileCode2', tone: 'green', version: '1.1.0', category: '语言服务',
-    desc: '为 .p 源文件提供语法高亮、括号匹配、关键字补全与 pcc 编译运行支持。',
-    modKey: 'plang'
-  },
-  {
     id: 'git', name: 'Git 版本控制', icon: 'GitBranch', tone: '', version: '1.1.0', category: '工作流',
     desc: '暂存、提交、差异对比、提交历史详情、分支切换/新建/合并/删除、冲突中止与远程同步。'
   },
@@ -178,7 +173,7 @@ export function createExtensions(ctx) {
     }
 
     if (noResults) {
-      html = `<div class="empty-state" style="padding-top:34px">${icon('PackageSearch', 26, 'empty-icon')}<span>没有找到与 “${escapeHtml(query)}” 匹配的扩展、工具链或主题<br/>试试搜索 “Python”、“Git”、“VSIX”、“主题” 或 “P-Lang”</span></div>`;
+      html = `<div class="empty-state" style="padding-top:34px">${icon('PackageSearch', 26, 'empty-icon')}<span>没有找到与 “${escapeHtml(query)}” 匹配的扩展、工具链或主题<br/>试试搜索 “Python”、“Git”、“VSIX”、“主题” 或 “Rust”</span></div>`;
     } else {
       html += `<div class="settings-note" style="margin:12px 10px 0;padding:9px 11px;border-radius:10px;background:var(--bg-raised);border:1px solid var(--border-soft);font-size:11px;line-height:1.6;color:var(--text-faint)">
         <b style="color:var(--text-muted)">关于扩展兼容性</b><br/>NovaCode 1.1 通过解析 VSIX 的 <code>package.json</code> contributes 字段，提供语言注册、TextMate→Monarch 语法高亮、代码片段、主题、快捷键与命令清单；不会执行扩展包内的任意 Node.js 代码（无扩展宿主）。内置语言已覆盖 70+ Monaco 语言，工具链探测涵盖 40+ 常见编译器与运行时。
@@ -288,7 +283,7 @@ export function createExtensions(ctx) {
     if (btn) btn.classList.toggle('on', next);
     ctx.bus.emit('modules:changed');
     render();
-    const names = { ai: 'Nova AI 编程助手', snippets: '智能代码片段', plang: 'P-Lang 语言支持', smartPair: '智能配对' };
+    const names = { ai: 'Nova AI 编程助手', snippets: '智能代码片段', smartPair: '智能配对' };
     ctx.overlays.toast(`${names[key] || key} 已${next ? '启用' : '停用'}`, 'info', { timeout: 1700, record: false });
   }
 

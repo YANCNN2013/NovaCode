@@ -642,8 +642,6 @@ class RemoteManager {
           language = 'Rust'; command = `rustc ${q(remoteFile)} -o ${q(tmp)} && ${q(tmp)}; rc=$?; rm -f ${q(tmp)}; exit $rc`; label = `rustc ${baseName} && 运行`; break;
         case '.sh': case '.bash':
           language = 'Shell'; command = `bash ${q(remoteFile)}`; label = `bash ${baseName}`; break;
-        case '.p':
-          language = 'P'; command = `pcc ${q(remoteFile)}`; label = `pcc ${baseName}`; break;
         default:
           throw new Error(`暂不支持直接远程运行 ${ext || '该类型'} 文件，可以在远程终端中手动执行`);
       }

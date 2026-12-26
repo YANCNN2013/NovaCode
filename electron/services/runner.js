@@ -77,8 +77,6 @@ function getRunPlan(file) {
     case '.sh':
     case '.bash':
       return { label: `bash ${base}`, language: 'Shell', steps: [{ cmd: process.platform === 'win32' ? 'bash' : '/bin/bash', args: [file], display: `bash ${base}` }] };
-    case '.p':
-      return { label: `pcc ${base}`, language: 'P', steps: [{ cmd: 'pcc', args: [file], display: `pcc ${base}` }] };
     default:
       return null;
   }
@@ -99,8 +97,7 @@ class RunnerManager {
       { ext: '.go', name: 'Go', runtime: 'go run' },
       { ext: '.java', name: 'Java', runtime: 'java' },
       { ext: '.rs', name: 'Rust', runtime: 'rustc' },
-      { ext: '.sh', name: 'Shell', runtime: 'bash' },
-      { ext: '.p', name: 'P', runtime: 'pcc' }
+      { ext: '.sh', name: 'Shell', runtime: 'bash' }
     ];
   }
 

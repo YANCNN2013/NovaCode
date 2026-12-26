@@ -408,91 +408,6 @@ export function applyMonacoTheme(themeId, accent) {
   return name;
 }
 
-const P_LANG_KEYWORDS = [
-  'class', 'func', 'define', 'let', 'var', 'const', 'if', 'elif', 'else', 'while', 'for', 'in',
-  'return', 'break', 'continue', 'try', 'catch', 'finally', 'raise', 'throw', 'new', 'import',
-  'from', 'as', 'and', 'or', 'not', 'is', 'True', 'False', 'None', 'true', 'false', 'null',
-  'public', 'private', 'static', 'extends', 'this', 'super', 'match', 'case', 'pass'
-];
-const P_LANG_TYPES = ['int', 'float', 'double', 'str', 'bool', 'list', 'dict', 'void', 'object', 'string', 'char', 'any', 'auto'];
-
-let pLangRegistered = false;
-
-export function registerPLang() {
-  if (pLangRegistered) return;
-  pLangRegistered = true;
-  monaco.languages.register({ id: 'plang', extensions: ['.p'], aliases: ['P', 'P-Lang', 'p-lang'] });
-  monaco.languages.setLanguageConfiguration('plang', {
-    comments: { lineComment: '#', blockComment: ['/*', '*/'] },
-    brackets: [['(', ')'], ['[', ']'], ['{', '}']],
-    autoClosingPairs: [
-      { open: '(', close: ')' }, { open: '[', close: ']' }, { open: '{', close: '}' },
-      { open: '"', close: '"', notIn: ['string'] }, { open: "'", close: "'", notIn: ['string'] }
-    ],
-    surroundingPairs: [
-      { open: '(', close: ')' }, { open: '[', close: ']' }, { open: '{', close: '}' },
-      { open: '"', close: '"' }, { open: "'", close: "'" }
-    ],
-    indentationRules: {
-      increaseIndentPattern: /^\s*(class|func|if|elif|else|while|for|try|catch|finally)\b.*[:{]\s*$/,
-      decreaseIndentPattern: /^\s*(elif|else|catch|finally)\b/
-    }
-  });
-  monaco.languages.setMonarchTokensProvider('plang', {
-    defaultToken: '',
-    tokenPostfix: '.p',
-    keywords: P_LANG_KEYWORDS,
-    typeKeywords: P_LANG_TYPES,
-    operators: ['=', '==', '!=', '<', '>', '<=', '>=', '+', '-', '*', '/', '%', '**', '+=', '-=', '*=', '/=', '&&', '||', '!', '->', '=>', ':', '.', ',', ';', '?', '@'],
-    symbols: /[=><!~?:&|+\-*\/\^%]+/,
-    tokenizer: {
-      root: [
-        [/#.*$/, 'comment'],
-        [/\/\/.*$/, 'comment'],
-        [/\/\*/, 'comment', '@comment'],
-        [/"""/, 'string', '@string3'],
-        [/"/, 'string', '@string2'],
-        [/'/, 'string', '@string1'],
-        [/\b\d+(\.\d+)?([eE][+-]?\d+)?\b/, 'number'],
-        [/[A-Za-z_]\w*/, { cases: { '@typeKeywords': 'type', '@keywords': 'keyword', '@default': 'identifier' } }],
-        [/[{}()\[\]]/, '@brackets'],
-        [/[;,.]/, 'delimiter'],
-        [/@symbols/, { cases: { '@operators': 'operator', '@default': '' } }],
-        [/\s+/, 'white']
-      ],
-      comment: [
-        [/[^/*]+/, 'comment'],
-        [/\*\//, 'comment', '@pop'],
-        [/[/*]/, 'comment']
-      ],
-      string2: [
-        [/[^\\"]+/, 'string'],
-        [/\\./, 'string.escape'],
-        [/"/, 'string', '@pop']
-      ],
-      string1: [
-        [/[^\\']+/, 'string'],
-        [/\\./, 'string.escape'],
-        [/'/, 'string', '@pop']
-      ],
-      string3: [
-        [/[^\\]+/, 'string'],
-        [/\\./, 'string.escape'],
-        [/"""/, 'string', '@pop']
-      ]
-    }
-  });
-  monaco.languages.registerCompletionItemProvider('plang', {
-    triggerCharacters: ['.', ':'],
-    provideCompletionItems(model, position) {
-      const word = model.getWordUntilPosition(position);
-      const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
-      const kws = [...P_LANG_KEYWORDS, ...P_LANG_TYPES].map((k) => ({ label: k, kind: monaco.languages.CompletionItemKind.Keyword, insertText: k, range }));
-      return { suggestions: kws };
-    }
-  });
-}
-
 const NODE_GLOBALS = `
 declare function require(id: string): any;
 declare function require(id: string, options?: any): any;
@@ -547,7 +462,6 @@ export function setupTypeScriptDefaults() {
 }
 
 export function configureMonaco() {
-  registerPLang();
   setupTypeScriptDefaults();
 }
 

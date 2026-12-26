@@ -61,7 +61,7 @@ const LOCAL_DEFAULTS = {
 };
 
 function loadModules() {
-  const defaults = { ai: true, snippets: true, plang: true, smartPair: true };
+  const defaults = { ai: true, snippets: true, smartPair: true };
   try {
     const raw = localStorage.getItem('nova.modules');
     if (!raw) return defaults;

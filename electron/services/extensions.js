@@ -308,7 +308,6 @@ class ExtensionManager {
       { id: 'julia', name: 'Julia', language: 'julia', commands: ['julia'], args: ['--version'] },
       { id: 'elixir', name: 'Elixir', language: 'elixir', commands: ['elixir'], args: ['--version'] },
       { id: 'ghc', name: 'GHC (Haskell)', language: 'haskell', commands: ['ghc'], args: ['--version'] },
-      { id: 'pcc', name: 'pcc (P-Lang)', language: 'plang', commands: ['pcc'], args: ['--version'] },
       { id: 'git', name: 'Git', language: '', commands: ['git'], args: ['--version'] },
       { id: 'bash', name: 'Bash', language: 'shell', commands: ['bash'], args: ['--version'] },
       { id: 'pwsh', name: 'PowerShell', language: 'powershell', commands: ['pwsh'], args: ['--version'] },

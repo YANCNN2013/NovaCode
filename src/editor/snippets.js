@@ -49,7 +49,7 @@ const LANGUAGE_ALIASES = {
   cs: 'csharp', csharp: 'csharp', rs: 'rust', rust: 'rust', rb: 'ruby', ruby: 'ruby',
   go: 'go', golang: 'go', java: 'java', kt: 'kotlin', kotlin: 'kotlin',
   json: 'json', jsonc: 'json', yaml: 'yaml', yml: 'yaml', toml: 'ini',
-  sql: 'sql', pgsql: 'pgsql', mysql: 'mysql', plang: 'plang', lua: 'lua', php: 'php',
+  sql: 'sql', pgsql: 'pgsql', mysql: 'mysql', lua: 'lua', php: 'php',
   perl: 'perl', r: 'r', dart: 'dart', swift: 'swift', xml: 'xml', plaintext: 'plaintext', txt: 'plaintext',
   dockerfile: 'dockerfile', docker: 'dockerfile', powershell: 'powershell', ps1: 'powershell', bat: 'bat', cmd: 'bat'
 };

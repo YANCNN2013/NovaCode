@@ -98,7 +98,6 @@ export const LANGUAGE_DEFS = [
   { id: 'less', name: 'Less', exts: ['less'] },
   { id: 'json', name: 'JSON', exts: ['json', 'jsonc', 'json5', 'geojson', 'bowerrc', 'eslintrc'] },
   { id: 'markdown', name: 'Markdown', exts: ['md', 'mdx', 'markdown'] },
-  { id: 'plang', name: 'P-Lang', exts: ['p'], runnable: true },
   { id: 'c', name: 'C', exts: ['c', 'h'], runnable: true },
   { id: 'cpp', name: 'C++', exts: ['cpp', 'cc', 'cxx', 'hpp', 'hh'], runnable: true },
   { id: 'go', name: 'Go', exts: ['go'], runnable: true },
@@ -233,7 +232,7 @@ export function getLanguageDef(id) {
   return BY_ID.get(id) || null;
 }
 
-export function detectLanguage(fileNameOrPath = '', modules = {}) {
+export function detectLanguage(fileNameOrPath = '') {
   const base = String(fileNameOrPath).split(/[\\/]/).pop().toLowerCase();
   if (base === 'dockerfile' || base.startsWith('dockerfile.')) return 'dockerfile';
   if (base === 'makefile' || base === 'cmakelists.txt') return 'plaintext';
@@ -243,9 +242,7 @@ export function detectLanguage(fileNameOrPath = '', modules = {}) {
   }
   const ext = base.includes('.') ? base.split('.').pop() : '';
   if (!ext) return 'plaintext';
-  const lang = BY_EXT.get(ext) || 'plaintext';
-  if (lang === 'plang' && modules.plang === false) return 'plaintext';
-  return lang;
+  return BY_EXT.get(ext) || 'plaintext';
 }
 
 export function languageName(id) {

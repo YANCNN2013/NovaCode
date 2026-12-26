@@ -15,7 +15,7 @@
 ### 1. 代码编辑
 
 - 基于 **Monaco Editor**，具备语法高亮、语义高亮、括号配对、自动缩进、代码折叠、当前行高亮、选区匹配高亮、缩略图（Minimap）、粘性滚动与括号对着色。
-- 内置约 80 种语言的语法定义，覆盖 JavaScript、TypeScript、JSON、HTML、CSS/SCSS/LESS、Python、C/C++、Go、Java、Rust、Shell、Markdown、SQL、XML、YAML、P-Lang，以及 Kotlin、Scala、F#、Clojure、Elixir、Julia、GraphQL、Protobuf、Solidity、VB、Pascal、Tcl、CoffeeScript、HCL、SystemVerilog、WGSL、Cypher、SPARQL、PGSQL、MySQL、Redis、reStructuredText、Pug、ABAP、Apex、Liquid、Twig、Handlebars、Razor、Scheme、Bicep、Azure CLI、MIPS、TypeSpec、DAX、Freemarker、M3、Q#、Pascaligo、Cameligo、Lexon、Flow9、Postiats、Sophia、ECL、CSP、SB、ST、PLA 等语言；安装 VSIX 扩展后可继续动态扩展语言集合。
+- 内置约 80 种语言的语法定义，覆盖 JavaScript、TypeScript、JSON、HTML、CSS/SCSS/LESS、Python、C/C++、Go、Java、Rust、Shell、Markdown、SQL、XML、YAML，以及 Kotlin、Scala、F#、Clojure、Elixir、Julia、GraphQL、Protobuf、Solidity、VB、Pascal、Tcl、CoffeeScript、HCL、SystemVerilog、WGSL、Cypher、SPARQL、PGSQL、MySQL、Redis、reStructuredText、Pug、ABAP、Apex、Liquid、Twig、Handlebars、Razor、Scheme、Bicep、Azure CLI、MIPS、TypeSpec、DAX、Freemarker、M3、Q#、Pascaligo、Cameligo、Lexon、Flow9、Postiats、Sophia、ECL、CSP、SB、ST、PLA 等语言；安装 VSIX 扩展后可继续动态扩展语言集合。
 - JavaScript / TypeScript 语言服务由 Monaco 内置 Worker 提供，实时给出语法与类型诊断，并汇总至“问题”面板。
 - 多标签编辑：支持预览标签、未保存修改标记、右键菜单（关闭、关闭其他、关闭右侧、复制路径、在文件夹中显示等）。
 - 双编辑组拆分：可在主区域与侧区域并排编辑，支持在编辑组之间聚焦与切换。
@@ -47,11 +47,10 @@
   | Java | `.java` | `javac` + `java` |
   | Rust | `.rs` | `rustc` 编译到临时目录后执行 |
   | Shell | `.sh` | `bash` / `sh` |
-  | P-Lang | `.p` | `pcc <file>` |
 
 - **集成终端**：基于 xterm.js 与 node-pty，提供真实伪终端交互体验。支持新建、切换、终止、清空终端，支持面板拖动调整高度与最大化，终端标签会显示进程退出状态。
 - 默认 Shell：Windows 使用 PowerShell，Linux / macOS 使用 `bash`，可在设置中指定自定义 Shell 路径。
-- 扩展页提供“语言与工具链扫描”，自动探测本机 45 种常用语言工具链与命令行程序（Node.js、npm、pnpm、Yarn、Bun、Deno、tsc、Python、pip、GCC、G++、Clang、Make、CMake、GDB、Rust、Cargo、Go、Java、javac、Maven、Gradle、Kotlin、Scala、.NET、PHP、Ruby、Lua、Perl、R、Swift、Dart、Flutter、Zig、Julia、Elixir、GHC、pcc、Git、Bash、PowerShell、Docker、kubectl、Terraform、OpenSSH 等），显示安装状态与版本号，用于判断当前工作区支持的语言与工具链。
+- 扩展页提供“语言与工具链扫描”，自动探测本机 44 种常用语言工具链与命令行程序（Node.js、npm、pnpm、Yarn、Bun、Deno、tsc、Python、pip、GCC、G++、Clang、Make、CMake、GDB、Rust、Cargo、Go、Java、javac、Maven、Gradle、Kotlin、Scala、.NET、PHP、Ruby、Lua、Perl、R、Swift、Dart、Flutter、Zig、Julia、Elixir、GHC、Git、Bash、PowerShell、Docker、kubectl、Terraform、OpenSSH 等），显示安装状态与版本号，用于判断当前工作区支持的语言与工具链。
 
 ### 4. 断点调试（JavaScript / TypeScript）
 
@@ -156,7 +155,7 @@
 
 ### 12. 内置扩展模块、主题与设置
 
-- 扩展页面集中管理所有内置模块：Nova AI 编程助手、智能代码片段、实时语法诊断、代码格式化、智能配对、P-Lang 语言支持等，可随时启用或停用；停用 AI 模块后 AI 面板与标题栏入口将同步隐藏。
+- 扩展页面集中管理所有内置模块：Nova AI 编程助手、智能代码片段、实时语法诊断、代码格式化、智能配对等，可随时启用或停用；停用 AI 模块后 AI 面板与标题栏入口将同步隐藏。
 - 内置三套主题：**Nova Dark**（深邃暗夜）、**Nova Light**（明亮清爽）、**Synthwave**（霓虹暗紫），并动态加载 `themes.json` 与 VSIX 扩展提供的自定义主题。
 - 支持 7 种强调色预设与自定义颜色选择器。
 - 设置页面：界面语言、外观、主题（含自定义主题标记）、强调色、界面缩放（80%–130%）、紧凑模式、编辑器字体大小、缩进宽度、自动换行、缩略图、行号、自动保存（关闭 / 延迟后保存 / 切换焦点时保存）、保存时格式化、括号对着色、粘性滚动、空白字符显示、终端字体与 Shell 路径、资源管理器排除项、AI 接口配置、JSON 配置中心入口、同步目录以及恢复默认设置。
@@ -289,7 +288,7 @@ novacode/
 - **Node.js**：建议 20.19+ 或 22.12+（Vite 8 要求）
 - **npm**：9 及以上
 - **操作系统**：Windows 10/11 x64 或主流 Linux 桌面发行版（x64）
-- **可选运行时**（用于运行非 JavaScript 文件）：Python 3、GCC / G++、Go、JDK、Rust、pcc 等，按需安装；可在“扩展”页查看工具链扫描结果
+- **可选运行时**（用于运行非 JavaScript 文件）：Python 3、GCC / G++、Go、JDK、Rust 等，按需安装；可在“扩展”页查看工具链扫描结果
 - **Git**：使用源代码管理功能时需要系统已安装 Git（建议 2.30+）
 - **SSH 远程开发**：远端主机需运行 SSH 服务并支持 SFTP 子系统；认证支持密码、私钥（含口令）与 ssh-agent
 - **Linux 打包 / 运行**：AppImage 运行可能需要 `libfuse2`；无头冒烟测试需要 `xvfb-run`
@@ -357,7 +356,7 @@ npm run smoke
 14. 界面语言切换：中文 → English → 日本語 → 自定义语言 → 中文；
 15. VSIX 安装与解析（语言 / 语法 / 片段 / 主题 / 快捷键 / 命令）；
 16. VSIX 运行时生效（新扩展名识别为新语言、片段、主题、快捷键与命令）；
-17. VSIX 启用列表、移除与工具链扫描（45 项）；
+17. VSIX 启用列表、移除与工具链扫描（44 项）；
 18. Git 暂存、提交与分支切换；
 19. Git 合并冲突检测、冲突标记与中止合并；
 20. Git 提交详情与提交文件 Diff 内容；

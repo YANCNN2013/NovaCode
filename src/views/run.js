@@ -409,7 +409,7 @@ export function createRun(ctx) {
             </div>
           </div>
         </div>
-        <div class="run-hint" style="padding:10px 12px 18px">内置运行器：${escapeHtml(runtimeList || 'JavaScript · TypeScript · Python · C · C++ · Go · Java · Rust · Shell · P-Lang')}${debugState.active ? '' : '<br/>断点调试：Node.js Inspector（JavaScript / TypeScript）'}</div>
+        <div class="run-hint" style="padding:10px 12px 18px">内置运行器：${escapeHtml(runtimeList || 'JavaScript · TypeScript · Python · C · C++ · Go · Java · Rust · Shell')}${debugState.active ? '' : '<br/>断点调试：Node.js Inspector（JavaScript / TypeScript）'}</div>
       </div>`;
 
     const wi = scrollEl.querySelector('[data-role="watch-input"]');

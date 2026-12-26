@@ -77,6 +77,14 @@ export function renderSessionView(container: HTMLElement, sessionArg: Session, c
         'div',
         { class: 'session-meta-row' },
         h('span', { class: 'branch-pill' }, iconEl('branch', 11), session.branch),
+        session.raceId
+          ? h(
+              'button',
+              { class: 'race-back-chip', type: 'button', title: '返回同题多跑对比台', onClick: () => ctx.openRace(session.raceId ?? undefined) },
+              iconEl('spark', 11),
+              '返回同题对比',
+            )
+          : null,
         h('span', { class: 'meta-sep' }, '←'),
         h('span', null, session.baseBranch),
         h('span', { class: 'meta-sep' }, '·'),

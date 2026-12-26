@@ -15,6 +15,7 @@ export function renderSidebar(container: HTMLElement, ctx: UiContext): void {
   container.innerHTML = '';
   const route = store.route;
   const activeCount = store.state.sessions.filter((s) => !s.archived && s.status !== 'merged').length;
+  const activeRaceCount = store.activeRaces().length;
 
   const newBtn = h(
     'button',
@@ -29,6 +30,7 @@ export function renderSidebar(container: HTMLElement, ctx: UiContext): void {
     'nav',
     { class: 'side-nav' },
     sideLink('panel', 'Mission Control', route.view === 'home', () => ctx.openHome(), String(activeCount)),
+    sideLink('spark', '同题多跑', route.view === 'race', () => ctx.openRace(), activeRaceCount ? String(activeRaceCount) : undefined),
     sideLink('settings', '设置', route.view === 'settings', () => ctx.openSettings()),
   );
 
@@ -92,11 +94,11 @@ export function renderSidebar(container: HTMLElement, ctx: UiContext): void {
 
   const foot = h('div', { class: 'sidebar-foot' });
   if (store.preview) {
-    foot.append(h('span', { class: 'preview-tag' }, 'BROWSER PREVIEW'), h('span', null, `v${store.paths?.version ?? '3.0.0'}`));
+    foot.append(h('span', { class: 'preview-tag' }, 'BROWSER PREVIEW'), h('span', null, `v${store.paths?.version ?? '3.1.0'}`));
   } else {
     foot.append(
       h('span', { class: 'sync-state' }, h('span', { class: 'sync-dot' }), 'config.json'),
-      h('span', null, `v${store.paths?.version ?? '3.0.0'}`),
+      h('span', null, `v${store.paths?.version ?? '3.1.0'}`),
     );
   }
 
@@ -135,6 +137,7 @@ function sessionRow(session: Session, active: boolean, ctx: UiContext): HTMLButt
       'div',
       { class: 'session-row-sub' },
       h('span', { class: 'branch' }, session.branch),
+      session.raceId ? h('span', { class: 'stat race-tag', title: '同题多跑候选' }, iconEl('spark', 10)) : null,
       changes > 0 ? h('span', { class: 'stat', style: 'color: var(--accent-2)' }, iconEl('diff', 10), String(changes)) : null,
       ahead > 0 ? h('span', { class: 'stat' }, iconEl('git-commit', 10), String(ahead)) : null,
     ),

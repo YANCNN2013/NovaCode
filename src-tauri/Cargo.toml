@@ -1,6 +1,6 @@
 [package]
 name = "nova-ade"
-version = "3.0.0"
+version = "3.1.0"
 description = "Nova ADE — an agent development environment for orchestrating coding agents in isolated git worktrees"
 authors = ["NovaCode"]
 edition = "2021"

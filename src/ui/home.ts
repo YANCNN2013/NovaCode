@@ -46,13 +46,14 @@ export function renderHome(container: HTMLElement, ctx: UiContext): void {
       h(
         'p',
         { class: 'hero-desc' },
-        'Nova ADE 是编码智能体的监督与编排工作台。每个任务独占一个 git worktree 与分支；在同一个窗口里运行你已有的 Claude Code、Codex、OpenCode 等 CLI 智能体，审阅逐行 Diff，再把结果安全合并回主干。',
+        'Nova ADE 是编码智能体的监督与编排工作台。每个任务独占一个 git worktree 与分支；在同一个窗口里运行你已有的 Claude Code、Codex、OpenCode 等 CLI 智能体，审阅逐行 Diff，再把结果安全合并回主干。也可以把同一份任务同时交给多个智能体「同题多跑」，用合并闸门择优合入。',
       ),
     ),
     h(
       'div',
       { class: 'hero-actions' },
       button('添加仓库', { icon: 'folder', variant: 'outline', size: 'lg', onClick: () => void ctx.addRepo(false) }),
+      button('同题多跑', { icon: 'spark', variant: 'outline', size: 'lg', onClick: () => ctx.newRace() }),
       button('新建会话', { icon: 'plus', variant: 'primary', size: 'lg', onClick: () => ctx.newSession() }),
     ),
   );
@@ -93,7 +94,7 @@ export function renderHome(container: HTMLElement, ctx: UiContext): void {
     board,
   );
 
-  const sideStack = h('div', { class: 'side-stack' }, renderReposPanel(ctx), renderRosterPanel(ctx));
+  const sideStack = h('div', { class: 'side-stack' }, renderRacesPanel(ctx), renderReposPanel(ctx), renderRosterPanel(ctx));
   const homeGrid = h('div', { class: 'home-grid' }, boardSection, sideStack);
   page.appendChild(homeGrid);
   container.appendChild(h('div', { class: 'view-scroll' }, page));
@@ -171,7 +172,7 @@ function taskCard(session: Session, ctx: UiContext): HTMLElement {
         h('span', { class: 'agent-glyph', style: `background:${agentColor(session.agentId)}` }),
         session.agentName,
       ),
-      badge(statusText, statusCls),
+      h('span', { class: 'task-card-tags' }, session.raceId ? badge('RACE', 'outline') : null, badge(statusText, statusCls)),
     ),
     h('div', { class: 'task-card-title' }, session.title),
     h(
@@ -192,6 +193,56 @@ function taskCard(session: Session, ctx: UiContext): HTMLElement {
       h('span', { title: new Date(session.updatedAt).toLocaleString() }, relativeTime(session.updatedAt)),
     ),
   );
+}
+
+function renderRacesPanel(ctx: UiContext): HTMLElement {
+  const races = [...store.state.races].sort((a, b) => b.updatedAt - a.updatedAt);
+  const panel = h('div', { class: 'panel race-panel' });
+  panel.appendChild(
+    h(
+      'div',
+      { class: 'panel-head' },
+      h('span', { class: 'panel-title' }, '同题多跑', h('span', { class: 'panel-sub' }, 'AGENT RACE')),
+      h(
+        'div',
+        { style: 'display:flex; align-items:center; gap:4px' },
+        races.length ? button('全部', { variant: 'ghost', size: 'sm', onClick: () => ctx.openRace() }) : null,
+        iconButton('plus', '发起同题多跑', () => ctx.newRace(), { variant: 'quiet', size: 'sm' }),
+      ),
+    ),
+  );
+  const body = h('div', { class: 'panel-body race-panel-body' });
+  if (!races.length) {
+    body.appendChild(
+      h(
+        'div',
+        { class: 'race-panel-empty' },
+        h('p', null, '同一份 Brief 同时交给 2–4 个智能体，在独立 worktree 里并行开工，再按合并闸门择优合入。'),
+        button('发起同题多跑', { icon: 'spark', variant: 'outline', size: 'sm', onClick: () => ctx.newRace() }),
+      ),
+    );
+  } else {
+    for (const race of races.slice(0, 3)) {
+      const candidates = race.candidateIds.map((id) => store.session(id)).filter(Boolean);
+      const winner = store.session(race.winnerId ?? undefined);
+      body.appendChild(
+        h(
+          'button',
+          { class: 'race-panel-row', type: 'button', title: `打开同题多跑：${race.title}`, onClick: () => ctx.openRace(race.id) },
+          h('span', { class: `rp-status ${winner ? 'done' : 'open'}` }, iconEl(winner ? 'check' : 'spark', 11)),
+          h(
+            'span',
+            { class: 'rp-main' },
+            h('span', { class: 'rp-title' }, race.title),
+            h('span', { class: 'rp-sub' }, winner ? `已采纳 ${winner.agentName} · ${candidates.length} 个候选` : `${candidates.length} 个候选 · ${relativeTime(race.updatedAt)}`),
+          ),
+          iconEl('chevron-right', 12),
+        ),
+      );
+    }
+  }
+  panel.appendChild(body);
+  return panel;
 }
 
 function renderReposPanel(ctx: UiContext): HTMLElement {

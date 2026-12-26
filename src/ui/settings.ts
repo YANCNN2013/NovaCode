@@ -197,7 +197,79 @@ export function renderSettings(container: HTMLElement, ctx: UiContext): void {
   );
   page.appendChild(section('02', '智能体与 CLI 命令', [agentsCard]));
 
-  // 03 Configuration
+  // 03 Merge gate
+  const gate = store.state.settings.mergeGate;
+  const verifyInput = h('input', {
+    class: 'field-input mono',
+    value: gate.verifyCommand,
+    placeholder: '例如 npm test -- --run（留空则只做静态检查）',
+    spellcheck: false,
+  });
+  const maxFilesInput = h('input', { class: 'field-input mono', type: 'number', min: '1', max: '5000', value: String(gate.maxChangedFiles) });
+  const maxLinesInput = h('input', { class: 'field-input mono', type: 'number', min: '1', max: '200000', value: String(gate.maxChangedLines) });
+  const timeoutInput = h('input', { class: 'field-input mono', type: 'number', min: '5', max: '1800', value: String(gate.timeoutSecs) });
+  const forbiddenInput = h('textarea', {
+    class: 'field-textarea mono gate-forbidden-input',
+    rows: '4',
+    value: gate.forbiddenPaths.join('\n'),
+    placeholder: '.github/workflows/**\n.env\n.env.*\n*.pem\n*.key',
+    spellcheck: false,
+  });
+  const gateCard = h(
+    'div',
+    { class: 'setting-card full' },
+    h('div', { class: 'setting-label' }, '合并闸门策略'),
+    h(
+      'div',
+      { class: 'setting-desc' },
+      '每一次「审阅并合并」和「同题多跑采纳」都会先运行合并闸门：必须有已提交产出、工作区干净、改动文件与行数不超过上限、不触碰敏感路径；配置了验证命令时，会在隔离 worktree 中执行并捕获退出码与输出。策略随 config.json 同步。',
+    ),
+    h(
+      'div',
+      { class: 'gate-config-grid' },
+      gateField('验证命令', '在候选 worktree 中运行，退出码非 0 视为阻断；支持任意本地工具链。', verifyInput, 'full'),
+      gateField('最大改动文件数', '超过即阻断，防止智能体顺手重写半个仓库。', maxFilesInput),
+      gateField('最大改动行数', '按相对基分支的 insertions + deletions 计算。', maxLinesInput),
+      gateField('验证超时（秒）', '超时后终止验证进程并判定失败。', timeoutInput),
+      gateField('禁止触碰路径', '每行一个 glob；不带斜杠的模式匹配任意目录下的同名文件。', forbiddenInput, 'full'),
+    ),
+    h(
+      'div',
+      { class: 'btn-row' },
+      button('保存闸门策略', {
+        icon: 'save',
+        variant: 'primary',
+        size: 'sm',
+        onClick: () => {
+          const maxFiles = Number(maxFilesInput.value);
+          const maxLines = Number(maxLinesInput.value);
+          const timeout = Number(timeoutInput.value);
+          if (!Number.isFinite(maxFiles) || maxFiles < 1 || !Number.isFinite(maxLines) || maxLines < 1 || !Number.isFinite(timeout) || timeout < 5) {
+            store.toast('warn', '闸门策略无效', '文件数、行数至少为 1，超时至少为 5 秒');
+            return;
+          }
+          const paths = forbiddenInput.value
+            .split(/\r?\n/)
+            .map((x) => x.trim())
+            .filter(Boolean);
+          store.update((s) => {
+            s.settings.mergeGate = {
+              verifyCommand: verifyInput.value.trim(),
+              maxChangedFiles: Math.round(maxFiles),
+              maxChangedLines: Math.round(maxLines),
+              forbiddenPaths: paths,
+              timeoutSecs: Math.round(timeout),
+            };
+          });
+          store.toast('success', '合并闸门策略已保存', '写入 config.json，对之后的合并立即生效');
+        },
+      }),
+      badge('stored in config.json', 'outline'),
+    ),
+  );
+  page.appendChild(section('03', '合并闸门', [gateCard]));
+
+  // 04 Configuration
   const worktreeInput = h('input', {
     class: 'field-input mono',
     value: store.state.settings.worktreeRoot,
@@ -257,11 +329,12 @@ export function renderSettings(container: HTMLElement, ctx: UiContext): void {
       h('div', { style: 'display:flex; gap:8px; align-items:center' }, worktreeInput, applyRootBtn),
     ),
   );
-  page.appendChild(section('03', '配置与同步', [configCard]));
+  page.appendChild(section('04', '配置与同步', [configCard]));
 
-  // 04 Shortcuts
+  // 05 Shortcuts
   const shortcuts: [string, string][] = [
     ['Ctrl + N', '新建隔离会话'],
+    ['Ctrl + Shift + R', '打开同题多跑中心'],
     ['Ctrl + K', '打开命令面板'],
     ['Ctrl + ,', '打开设置'],
     ['Alt + 1 / 2 / 3 / 4', '切换 Terminal / Changes / Files / Brief'],
@@ -281,17 +354,17 @@ export function renderSettings(container: HTMLElement, ctx: UiContext): void {
       ),
     ),
   );
-  page.appendChild(section('04', '键盘快捷键', [shortcutCard]));
+  page.appendChild(section('05', '键盘快捷键', [shortcutCard]));
 
-  // 05 About
+  // 06 About
   const about = h(
     'div',
     { class: 'settings-section' },
-    h('div', { class: 'settings-section-head' }, h('span', { class: 'index' }, '05'), h('h2', null, '关于 Nova ADE')),
+    h('div', { class: 'settings-section-head' }, h('span', { class: 'index' }, '06'), h('h2', null, '关于 Nova ADE')),
     h(
       'div',
       { class: 'about-grid' },
-      aboutCell('VERSION', `Nova ADE ${paths?.version ?? '3.0.0'}`),
+      aboutCell('VERSION', `Nova ADE ${paths?.version ?? '3.1.0'}`),
       aboutCell('RUNTIME', 'Tauri 2 · Rust · WebView2'),
       aboutCell('FRONTEND', 'Vite · TypeScript · CodeMirror 6 · xterm.js'),
       aboutCell('SHELL', paths?.shell ?? 'powershell'),
@@ -376,4 +449,8 @@ function modeLabel(mode: PromptMode): string {
 
 function aboutCell(k: string, v: string): HTMLElement {
   return h('div', { class: 'about-cell' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v));
+}
+
+function gateField(label: string, desc: string, control: HTMLElement, cls = ''): HTMLElement {
+  return h('div', { class: `gate-field ${cls}` }, h('div', { class: 'setting-label' }, label), h('div', { class: 'setting-desc' }, desc), control);
 }

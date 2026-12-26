@@ -1,11 +1,19 @@
 import { api, errorText, isTauri } from './bridge';
 import { allAgents, sanitizeAgent } from './agents';
-import type { AppPaths, AppState, BranchInfo, Route, Session, Settings, ThemeName, Toast } from './types';
+import type { AppPaths, AppState, BranchInfo, GatePolicy, Race, Route, Session, Settings, ThemeName, Toast } from './types';
 
 export interface SessionStat {
   changes: number;
   ahead: number;
 }
+
+export const DEFAULT_GATE_POLICY: GatePolicy = {
+  verifyCommand: '',
+  maxChangedFiles: 20,
+  maxChangedLines: 1200,
+  forbiddenPaths: ['.github/workflows/**', '.env', '.env.*', '*.pem', '*.key'],
+  timeoutSecs: 120,
+};
 
 const DEFAULT_SETTINGS: Settings = {
   theme: 'carbon',
@@ -14,16 +22,18 @@ const DEFAULT_SETTINGS: Settings = {
   worktreeRoot: '',
   autoSendBrief: true,
   customAgents: [],
+  mergeGate: { ...DEFAULT_GATE_POLICY, forbiddenPaths: [...DEFAULT_GATE_POLICY.forbiddenPaths] },
 };
 
 type Listener = (reason: string) => void;
 
 export class Store {
   state: AppState = {
-    version: 3,
-    settings: { ...DEFAULT_SETTINGS },
+    version: 4,
+    settings: { ...DEFAULT_SETTINGS, mergeGate: sanitizeGatePolicy(undefined) },
     repos: [],
     sessions: [],
+    races: [],
   };
   paths!: AppPaths;
   route: Route = { view: 'home' };
@@ -69,8 +79,9 @@ export class Store {
         settings.worktreeRoot = settings.worktreeRoot || this.paths.worktreeRoot;
         settings.terminalFontSize = clamp(settings.terminalFontSize, 10, 22);
         settings.editorFontSize = clamp(settings.editorFontSize, 10, 22);
+        settings.mergeGate = sanitizeGatePolicy(parsed.settings?.mergeGate);
         this.state = {
-          version: 3,
+          version: 4,
           settings,
           repos: Array.isArray(parsed.repos) ? parsed.repos : [],
           sessions: Array.isArray(parsed.sessions)
@@ -79,8 +90,10 @@ export class Store {
                 args: Array.isArray(s.args) ? s.args : [],
                 promptMode: s.promptMode ?? 'stdin',
                 status: s.status ?? 'idle',
+                raceId: s.raceId ?? null,
               }))
             : [],
+          races: Array.isArray(parsed.races) ? sanitizeRaces(parsed.races) : [],
         };
       } catch (err) {
         this.toast('warn', '配置文件无法解析，已使用默认配置', errorText(err));
@@ -106,6 +119,9 @@ export class Store {
       this.route = { view: 'home' };
     } else if (demo === 'settings') {
       this.route = { view: 'settings' };
+    } else if (demo === 'race') {
+      const id = hash.get('hub') === '1' ? undefined : hash.get('id') || this.state.races[0]?.id;
+      this.route = { view: 'race', raceId: id ?? undefined };
     } else if (demo === 'session' || (demo === 'changes' && this.state.sessions[0])) {
       const id = hash.get('id') || this.state.sessions[0]?.id;
       this.route = { view: 'session', sessionId: id, tab: tab ?? (demo === 'changes' ? 'changes' : 'terminal') };
@@ -201,6 +217,15 @@ export class Store {
     return this.state.sessions.find((s) => s.id === id);
   }
 
+  race(id: string | undefined): Race | undefined {
+    if (!id) return undefined;
+    return this.state.races.find((r) => r.id === id);
+  }
+
+  activeRaces(): Race[] {
+    return this.state.races.filter((r) => !r.winnerId);
+  }
+
   repo(id: string | undefined) {
     if (!id) return undefined;
     return this.state.repos.find((r) => r.id === id);
@@ -253,7 +278,43 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(n)));
 }
 
+export function sanitizeGatePolicy(raw: Partial<GatePolicy> | undefined): GatePolicy {
+  const p = raw ?? {};
+  return {
+    verifyCommand: typeof p.verifyCommand === 'string' ? p.verifyCommand : DEFAULT_GATE_POLICY.verifyCommand,
+    maxChangedFiles: clamp(Number(p.maxChangedFiles ?? DEFAULT_GATE_POLICY.maxChangedFiles), 1, 5000),
+    maxChangedLines: clamp(Number(p.maxChangedLines ?? DEFAULT_GATE_POLICY.maxChangedLines), 1, 200000),
+    forbiddenPaths: Array.isArray(p.forbiddenPaths)
+      ? p.forbiddenPaths.map(String).filter((x) => x.trim().length > 0)
+      : [...DEFAULT_GATE_POLICY.forbiddenPaths],
+    timeoutSecs: clamp(Number(p.timeoutSecs ?? DEFAULT_GATE_POLICY.timeoutSecs), 5, 1800),
+  };
+}
+
+function sanitizeRaces(raw: unknown[]): Race[] {
+  const races: Race[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Partial<Race>;
+    if (!r.id || typeof r.id !== 'string') continue;
+    races.push({
+      id: r.id,
+      title: String(r.title ?? '同题多跑'),
+      brief: String(r.brief ?? ''),
+      repoId: String(r.repoId ?? ''),
+      repoPath: String(r.repoPath ?? ''),
+      baseBranch: String(r.baseBranch ?? 'main'),
+      candidateIds: Array.isArray(r.candidateIds) ? r.candidateIds.map(String) : [],
+      verifyCommand: typeof r.verifyCommand === 'string' ? r.verifyCommand : '',
+      createdAt: Number(r.createdAt ?? Date.now()),
+      updatedAt: Number(r.updatedAt ?? Date.now()),
+      winnerId: typeof r.winnerId === 'string' ? r.winnerId : null,
+    });
+  }
+  return races;
+}
+
 export const store = new Store();
 export function defaultSettings(): Settings {
-  return { ...DEFAULT_SETTINGS };
+  return { ...DEFAULT_SETTINGS, mergeGate: sanitizeGatePolicy(undefined) };
 }

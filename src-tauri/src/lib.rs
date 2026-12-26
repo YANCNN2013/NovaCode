@@ -1,4 +1,5 @@
 mod fsops;
+mod gate;
 mod git;
 mod pty;
 
@@ -177,6 +178,63 @@ async fn git_merge_back(
 }
 
 #[tauri::command]
+async fn git_candidate_report(
+    worktree: String,
+    base_branch: String,
+) -> Result<gate::CandidateReport, String> {
+    blocking(move || gate::candidate_report(&PathBuf::from(worktree), &base_branch)).await
+}
+
+#[tauri::command]
+async fn git_gate_check(
+    worktree: String,
+    base_branch: String,
+    policy: gate::GatePolicy,
+    run_verification: bool,
+) -> Result<gate::GateReport, String> {
+    blocking(move || {
+        gate::gate_check(
+            &PathBuf::from(worktree),
+            &base_branch,
+            &policy,
+            run_verification,
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+async fn git_ship_candidate(
+    repo_path: String,
+    base_branch: String,
+    branch: String,
+    title: String,
+    worktree_path: String,
+    cleanup: bool,
+    policy: gate::GatePolicy,
+    allow_failed_gate: bool,
+) -> Result<gate::ShipResult, String> {
+    blocking(move || {
+        gate::ship_candidate(
+            &PathBuf::from(repo_path),
+            &base_branch,
+            &branch,
+            &title,
+            &PathBuf::from(worktree_path),
+            cleanup,
+            &policy,
+            allow_failed_gate,
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+async fn git_rebase_onto(worktree: String, base_branch: String) -> Result<gate::RebaseResult, String> {
+    blocking(move || gate::rebase_onto(&PathBuf::from(worktree), &base_branch)).await
+}
+
+#[tauri::command]
 fn pty_spawn(
     app: AppHandle,
     manager: State<'_, PtyManager>,
@@ -239,6 +297,10 @@ pub fn run() {
             git_create_worktree,
             git_remove_worktree,
             git_merge_back,
+            git_candidate_report,
+            git_gate_check,
+            git_ship_candidate,
+            git_rebase_onto,
             pty_spawn,
             pty_write,
             pty_resize,

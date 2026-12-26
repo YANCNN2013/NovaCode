@@ -26,3 +26,7 @@ Thumbs.db
 artifacts/
 preview.log
 docs/shots/.edge-*
+# local build / scratch
+.tmp/
+src-tauri/target-gnu/
+

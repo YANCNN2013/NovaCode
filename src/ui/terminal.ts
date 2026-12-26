@@ -112,6 +112,31 @@ class TerminalManager {
     return rt;
   }
 
+  private syncSessionStatus(session: Session, state: RuntimeState): void {
+    const target = store.session(session.id);
+    if (!target || target.status === 'merged') return;
+    const next = state === 'running' ? 'running' : state === 'error' || state === 'exited' ? 'idle' : target.status;
+    if (next !== target.status) {
+      target.status = next;
+      target.updatedAt = Date.now();
+      session.status = next;
+      store.persist();
+      window.dispatchEvent(new Event('nova:refresh-sidebar'));
+    }
+  }
+
+  /**
+   * Start an agent PTY before its Terminal tab is opened. Used by Agent Race so all
+   * candidates begin working on the same brief in parallel.
+   */
+  async launchInBackground(session: Session): Promise<void> {
+    let rt = this.runtimes.get(session.id);
+    if (!rt) rt = this.createRuntime(session);
+    if (rt.started) return;
+    rt.onState = (state) => this.syncSessionStatus(session, state);
+    await this.doSpawn(session, rt);
+  }
+
   private async doSpawn(session: Session, rt: Runtime): Promise<void> {
     rt.started = true;
     rt.error = null;

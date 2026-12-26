@@ -14,6 +14,8 @@ export interface UiContext {
   openSettings(): void;
   openSession(id: string, tab?: TabId): void;
   openTab(tab: TabId): void;
+  openRace(raceId?: string): void;
+  newRace(repoId?: string): void;
   newSession(repoId?: string): void;
   addRepo(thenNew?: boolean): Promise<void>;
   openMerge(session: Session): void;

@@ -38,6 +38,8 @@ export function openCommandPalette(ctx: UiContext): void {
   const session = store.session(store.route.sessionId);
   const items: CommandItem[] = [
     { id: 'new', label: '新建隔离会话', hint: '创建 worktree 并启动编码智能体', keys: 'Ctrl N', icon: 'plus', run: () => ctx.newSession() },
+    { id: 'new-race', label: '发起同题多跑', hint: '同一个 Brief 同时交给 2–4 个智能体，并行开工后对比择优', icon: 'spark', run: () => ctx.newRace() },
+    { id: 'races', label: '打开同题多跑中心', hint: '查看进行中的 Race 与已采纳结果', keys: 'Ctrl Shift R', icon: 'spark', run: () => ctx.openRace() },
     { id: 'home', label: '返回 Mission Control', hint: '任务看板与仓库总览', icon: 'panel', run: () => ctx.openHome() },
     { id: 'settings', label: '打开设置', hint: '主题、智能体、配置文件与快捷键', keys: 'Ctrl ,', icon: 'settings', run: () => ctx.openSettings() },
     { id: 'add-repo', label: '添加 Git 仓库', hint: '接入一个本地仓库作为任务来源', icon: 'folder', run: () => void ctx.addRepo(false) },

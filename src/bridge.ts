@@ -4,13 +4,18 @@ import { open } from '@tauri-apps/plugin-dialog';
 import type {
   AppPaths,
   BranchInfo,
+  CandidateReport,
   CommitInfo,
   Divergence,
   FsEntry,
+  GatePolicy,
+  GateReport,
   GitChange,
   MergeResult,
   PtySpawnInfo,
+  RebaseResult,
   RepoInfo,
+  ShipResult,
   WorktreeInfo,
 } from './types';
 import { MockBackend } from './mock';
@@ -36,6 +41,10 @@ export interface Backend {
   createWorktree(repoPath: string, baseBranch: string, branch: string, worktreeRoot: string, sessionId: string): Promise<WorktreeInfo>;
   removeWorktree(repoPath: string, worktreePath: string, branch: string | null, deleteBranch: boolean): Promise<void>;
   mergeBack(repoPath: string, baseBranch: string, branch: string, title: string, worktreePath: string | null, cleanup: boolean): Promise<MergeResult>;
+  candidateReport(worktree: string, baseBranch: string): Promise<CandidateReport>;
+  gateCheck(worktree: string, baseBranch: string, policy: GatePolicy, runVerification: boolean): Promise<GateReport>;
+  shipCandidate(repoPath: string, baseBranch: string, branch: string, title: string, worktreePath: string, cleanup: boolean, policy: GatePolicy, allowFailedGate: boolean): Promise<ShipResult>;
+  rebaseOnto(worktree: string, baseBranch: string): Promise<RebaseResult>;
   listDir(path: string): Promise<FsEntry[]>;
   readFile(path: string): Promise<string>;
   writeFile(path: string, content: string): Promise<void>;
@@ -70,6 +79,12 @@ const tauriBackend: Backend = {
     invoke<void>('git_remove_worktree', { repoPath, worktreePath, branch, deleteBranch }),
   mergeBack: (repoPath, baseBranch, branch, title, worktreePath, cleanup) =>
     invoke<MergeResult>('git_merge_back', { repoPath, baseBranch, branch, title, worktreePath, cleanup }),
+  candidateReport: (worktree, baseBranch) => invoke<CandidateReport>('git_candidate_report', { worktree, baseBranch }),
+  gateCheck: (worktree, baseBranch, policy, runVerification) =>
+    invoke<GateReport>('git_gate_check', { worktree, baseBranch, policy, runVerification }),
+  shipCandidate: (repoPath, baseBranch, branch, title, worktreePath, cleanup, policy, allowFailedGate) =>
+    invoke<ShipResult>('git_ship_candidate', { repoPath, baseBranch, branch, title, worktreePath, cleanup, policy, allowFailedGate }),
+  rebaseOnto: (worktree, baseBranch) => invoke<RebaseResult>('git_rebase_onto', { worktree, baseBranch }),
   listDir: (path) => invoke<FsEntry[]>('list_dir', { path }),
   readFile: (path) => invoke<string>('read_text_file', { path }),
   writeFile: (path, content) => invoke<void>('write_text_file', { path, content }),
@@ -127,6 +142,11 @@ export const api: Backend = isTauri
       removeWorktree: () => mock.removeWorktree(),
       mergeBack: (repoPath, baseBranch, branch, title, worktreePath, cleanup) =>
         mock.mergeBack(repoPath, baseBranch, branch, title, worktreePath, cleanup),
+      candidateReport: (worktree, baseBranch) => mock.candidateReport(worktree, baseBranch),
+      gateCheck: (worktree, baseBranch, policy, runVerification) => mock.gateCheck(worktree, baseBranch, policy, runVerification),
+      shipCandidate: (repoPath, baseBranch, branch, title, worktreePath, cleanup, policy, allowFailedGate) =>
+        mock.shipCandidate(repoPath, baseBranch, branch, title, worktreePath, cleanup, policy, allowFailedGate),
+      rebaseOnto: (worktree, baseBranch) => mock.rebaseOnto(worktree, baseBranch),
       listDir: (path) => mock.listDir(path),
       readFile: (path) => mock.readFile(path),
       writeFile: (path, content) => mock.writeFile(path, content),

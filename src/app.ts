@@ -7,8 +7,9 @@ import { renderTitlebar } from './ui/titlebar';
 import { renderSidebar } from './ui/sidebar';
 import { renderHome } from './ui/home';
 import { renderSessionView } from './ui/session';
+import { renderRaceHub, renderRaceView } from './ui/race';
 import { renderSettings } from './ui/settings';
-import { closeModal, hasOpenModal, modalEscape, openConfirmModal, openMergeModal, openNewSessionModal } from './ui/modals';
+import { closeModal, hasOpenModal, modalEscape, openConfirmModal, openMergeModal, openNewRaceModal, openNewSessionModal } from './ui/modals';
 import { closePalette, isPaletteOpen, openCommandPalette } from './ui/palette';
 
 export class App implements UiContext {
@@ -110,6 +111,29 @@ export class App implements UiContext {
       const view = h('div', { class: 'view' });
       renderSettings(view, this);
       this.mainEl.appendChild(view);
+    } else if (route.view === 'race') {
+      const view = h('div', { class: 'view' });
+      if (route.raceId) {
+        const race = store.race(route.raceId);
+        if (!race) {
+          this.mainEl.appendChild(
+            h(
+              'div',
+              { class: 'diff-empty', style: 'flex:1' },
+              h('div', { class: 'big-glyph' }, iconEl('alert', 20)),
+              h('h3', null, '找不到这场同题多跑'),
+              h('p', null, '它可能已从配置文件中移除。返回任务看板继续管理其他任务。'),
+              button('返回 Mission Control', { icon: 'panel', variant: 'outline', size: 'md', onClick: () => this.openHome() }),
+            ),
+          );
+          return;
+        }
+        const cleanup = renderRaceView(view, race, this);
+        this.mainCleanup = cleanup;
+      } else {
+        renderRaceHub(view, this);
+      }
+      this.mainEl.appendChild(view);
     } else if (route.view === 'session') {
       const session = store.session(route.sessionId);
       if (!session) {
@@ -180,6 +204,11 @@ export class App implements UiContext {
       this.newSession();
       return;
     }
+    if (mod && e.shiftKey && key === 'r') {
+      e.preventDefault();
+      this.openRace();
+      return;
+    }
     if (mod && (e.key === ',' || e.code === 'Comma')) {
       e.preventDefault();
       this.openSettings();
@@ -230,6 +259,22 @@ export class App implements UiContext {
     const current = store.route;
     if (current.view !== 'session' || !current.sessionId) return;
     store.setRoute({ view: 'session', sessionId: current.sessionId, tab });
+  }
+
+  openRace(raceId?: string): void {
+    closeModal();
+    closePalette();
+    store.setRoute({ view: 'race', raceId });
+  }
+
+  newRace(repoId?: string): void {
+    closePalette();
+    if (!store.state.repos.length) {
+      store.toast('info', '先添加一个 Git 仓库', '接入仓库后才能发起同题多跑');
+      void this.addRepo(false);
+      return;
+    }
+    openNewRaceModal(this, repoId);
   }
 
   newSession(repoId?: string): void {

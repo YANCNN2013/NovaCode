@@ -1767,7 +1767,7 @@ dependencies = [
 
 [[package]]
 name = "nova-ade"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "portable-pty",
  "serde",

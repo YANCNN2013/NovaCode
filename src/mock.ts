@@ -2,13 +2,21 @@ import type {
   AppPaths,
   AppState,
   BranchInfo,
+  CandidateFile,
+  CandidateReport,
   CommitInfo,
   Divergence,
   FsEntry,
+  GateCheck,
+  GatePolicy,
+  GateReport,
   GitChange,
   MergeResult,
   PtySpawnInfo,
+  RebaseResult,
   RepoInfo,
+  ShipResult,
+  VerificationResult,
   WorktreeInfo,
 } from './types';
 import { shellAgent } from './agents';
@@ -306,6 +314,182 @@ const DEMO_BRANCHES: BranchInfo[] = [
   { name: 'chore/deps-jan', short: '81a2b7e', time: '4 days ago', subject: 'chore: bump dev dependencies' },
 ];
 
+const RACE_ID = 'race-ratelimit';
+const RACE_VERIFY = 'npm test -- --run';
+
+type DemoRaceKey = 'claude' | 'codex' | 'opencode' | 'default';
+
+function demoRaceKey(worktree: string): DemoRaceKey {
+  if (worktree.includes('s-race-claude')) return 'claude';
+  if (worktree.includes('s-race-codex')) return 'codex';
+  if (worktree.includes('s-race-opencode')) return 'opencode';
+  return 'default';
+}
+
+function demoCommit(short: string, subject: string, author: string, time: string): CommitInfo {
+  return { hash: short, short, subject, author, time };
+}
+
+function demoCandidateFiles(kind: DemoRaceKey): CandidateFile[] {
+  if (kind === 'codex') {
+    return [
+      { path: 'docs/rate-limiting.md', status: 'M', insertions: 18, deletions: 0, binary: false },
+      { path: 'src/config/schema.ts', status: 'M', insertions: 14, deletions: 0, binary: false },
+      { path: 'src/middleware/index.ts', status: 'M', insertions: 22, deletions: 18, binary: false },
+      { path: 'src/middleware/rate-limit.ts', status: 'A', insertions: 56, deletions: 0, binary: false },
+    ];
+  }
+  if (kind === 'opencode') {
+    return [
+      { path: '.github/workflows/ci.yml', status: 'A', insertions: 32, deletions: 0, binary: false },
+      { path: 'docs/rate-limiting.md', status: 'A', insertions: 12, deletions: 0, binary: false },
+      { path: 'package-lock.json', status: 'M', insertions: 118, deletions: 24, binary: false },
+      { path: 'src/middleware/index.ts', status: 'M', insertions: 16, deletions: 8, binary: false },
+      { path: 'src/middleware/rate-limit.test.ts', status: 'A', insertions: 42, deletions: 0, binary: false },
+      { path: 'src/middleware/rate-limit.ts', status: 'A', insertions: 74, deletions: 0, binary: false },
+    ];
+  }
+  return [
+    { path: 'src/middleware/index.ts', status: 'M', insertions: 10, deletions: 4, binary: false },
+    { path: 'src/middleware/rate-limit.test.ts', status: 'A', insertions: 32, deletions: 0, binary: false },
+    { path: 'src/middleware/rate-limit.ts', status: 'A', insertions: 48, deletions: 0, binary: false },
+  ];
+}
+
+function demoReport(worktree: string, baseBranch: string): CandidateReport {
+  const kind = demoRaceKey(worktree);
+  const files = demoCandidateFiles(kind);
+  const insertions = files.reduce((a, f) => a + f.insertions, 0);
+  const deletions = files.reduce((a, f) => a + f.deletions, 0);
+  const branch =
+    kind === 'claude'
+      ? 'nova/race-claude'
+      : kind === 'codex'
+        ? 'nova/race-codex'
+        : kind === 'opencode'
+          ? 'nova/race-opencode'
+          : 'nova/token-bucket';
+  const commits =
+    kind === 'codex'
+      ? [
+          demoCommit('9f31c2d', 'test: add limiter integration coverage', 'Codex', '8 minutes ago'),
+          demoCommit('7b18a04', 'feat: wire token bucket into config and middleware', 'Codex', '19 minutes ago'),
+        ]
+      : kind === 'opencode'
+        ? [demoCommit('2ad9f11', 'feat: add rate limiter and CI workflow', 'OpenCode', '14 minutes ago')]
+        : DEMO_COMMITS;
+  return {
+    baseBranch,
+    branch,
+    head: kind === 'codex' ? '9f31c2d' : kind === 'opencode' ? '2ad9f11' : 'c418be1',
+    files,
+    filesChanged: files.length,
+    insertions,
+    deletions,
+    changedLines: insertions + deletions,
+    ahead: commits.length,
+    behind: kind === 'codex' ? 1 : 0,
+    uncommitted: kind === 'opencode' ? 2 : 0,
+    commits,
+  };
+}
+
+function globToRegExp(pattern: string): RegExp {
+  const pat = pattern.replace(/\\/g, '/');
+  const escaped = pat
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*\*/g, '§DOUBLESTAR§')
+    .replace(/\*/g, '[^/]*')
+    .replace(/\?/g, '[^/]')
+    .replace(/§DOUBLESTAR§/g, '.*');
+  return new RegExp(`^${escaped}$`, 'i');
+}
+
+function forbiddenMatches(path: string, pattern: string): boolean {
+  const pat = pattern.trim().replace(/\\/g, '/');
+  const normalized = path.replace(/\\/g, '/');
+  if (!pat) return false;
+  const target = pat.includes('/') ? normalized : (normalized.split('/').pop() ?? normalized);
+  return globToRegExp(pat).test(target);
+}
+
+function demoGate(worktree: string, baseBranch: string, policy: GatePolicy, runVerification: boolean): GateReport {
+  const kind = demoRaceKey(worktree);
+  const report = demoReport(worktree, baseBranch);
+  const command = policy.verifyCommand.trim();
+  let verification: VerificationResult | null = null;
+  if (runVerification && command) {
+    if (kind === 'opencode') {
+      verification = {
+        command,
+        passed: false,
+        exitCode: 1,
+        timedOut: false,
+        durationMs: 2240,
+        output:
+          ' FAIL  src/middleware/rate-limit.test.ts > TokenBucket > refills over time\n AssertionError: expected false to be true\n\n Test Files  1 failed (1)\n      Tests  1 failed | 3 passed (4)\n   Duration  2.24s',
+      };
+    } else {
+      verification = {
+        command,
+        passed: true,
+        exitCode: 0,
+        timedOut: false,
+        durationMs: kind === 'codex' ? 1830 : 1420,
+        output:
+          kind === 'codex'
+            ? ' ✓ src/middleware/rate-limit.test.ts (8 tests) 612ms\n ✓ src/config/schema.test.ts (4 tests) 188ms\n\n Test Files  2 passed (2)\n      Tests  12 passed (12)\n   Duration  1.83s'
+            : ' ✓ src/middleware/rate-limit.test.ts (6 tests) 488ms\n\n Test Files  1 passed (1)\n      Tests  6 passed (6)\n   Duration  1.42s',
+      };
+    }
+  }
+  const checks: GateCheck[] = [];
+  checks.push(
+    report.ahead > 0
+      ? { id: 'commits', label: '已提交产出', status: 'pass', detail: `${report.ahead} 个提交领先 ${baseBranch}` }
+      : { id: 'commits', label: '已提交产出', status: 'fail', detail: `没有提交领先 ${baseBranch}` },
+  );
+  checks.push(
+    report.uncommitted === 0
+      ? { id: 'workspace', label: '工作区干净', status: 'pass', detail: '没有未提交文件' }
+      : { id: 'workspace', label: '工作区干净', status: 'fail', detail: `还有 ${report.uncommitted} 个未提交文件；合并只会带走已提交内容` },
+  );
+  checks.push(
+    report.filesChanged <= policy.maxChangedFiles
+      ? { id: 'files', label: '改动范围', status: 'pass', detail: `${report.filesChanged} / ${policy.maxChangedFiles} 个文件` }
+      : { id: 'files', label: '改动范围', status: 'fail', detail: `改了 ${report.filesChanged} 个文件，超过上限 ${policy.maxChangedFiles}` },
+  );
+  checks.push(
+    report.changedLines <= policy.maxChangedLines
+      ? { id: 'lines', label: '改动体量', status: 'pass', detail: `+${report.insertions} / -${report.deletions}（共 ${report.changedLines} 行，上限 ${policy.maxChangedLines}）` }
+      : { id: 'lines', label: '改动体量', status: 'fail', detail: `共改动 ${report.changedLines} 行，超过上限 ${policy.maxChangedLines}` },
+  );
+  const touched = report.files.filter((f) => policy.forbiddenPaths.some((p) => forbiddenMatches(f.path, p))).map((f) => f.path);
+  checks.push(
+    touched.length
+      ? { id: 'forbidden', label: '敏感路径', status: 'fail', detail: `触碰了禁止路径：${touched.join('、')}` }
+      : { id: 'forbidden', label: '敏感路径', status: 'pass', detail: '未触碰禁止路径' },
+  );
+  checks.push(
+    report.behind === 0
+      ? { id: 'sync', label: '主干同步', status: 'pass', detail: '分支基于最新主干' }
+      : { id: 'sync', label: '主干同步', status: 'warn', detail: `主干已前进 ${report.behind} 个提交；合并前建议先「同步主干」rebase` },
+  );
+  if (!command) {
+    checks.push({ id: 'verification', label: '验证命令', status: 'skip', detail: '未配置验证命令（可在设置 → 合并闸门中填写）' });
+  } else if (!runVerification) {
+    checks.push({ id: 'verification', label: '验证命令', status: 'skip', detail: '仅做了静态检查；合并时会自动运行验证命令' });
+  } else if (verification) {
+    checks.push(
+      verification.passed
+        ? { id: 'verification', label: '验证命令', status: 'pass', detail: `通过 · ${verification.durationMs} ms · ${command}` }
+        : { id: 'verification', label: '验证命令', status: 'fail', detail: `失败（退出码 ${verification.exitCode ?? -1}）：${command}` },
+    );
+  }
+  const verdict = checks.some((c) => c.status === 'fail') ? 'fail' : checks.some((c) => c.status === 'warn' || c.status === 'skip') ? 'warn' : 'pass';
+  return { report, checks, verdict, verification, checkedAt: Date.now() };
+}
+
 export class MockBackend {
   private stateRaw: string | null = null;
   private ptyOutputHandlers = new Set<(p: { id: string; data: string }) => void>();
@@ -315,7 +499,7 @@ export class MockBackend {
   private demoState(): string {
     const now = Date.now();
     const s: AppState = {
-      version: 3,
+      version: 4,
       settings: {
         theme: 'carbon',
         terminalFontSize: 13,
@@ -323,6 +507,13 @@ export class MockBackend {
         worktreeRoot: 'C:\\Users\\Administrator\\.nova-ade\\worktrees',
         autoSendBrief: true,
         customAgents: [],
+        mergeGate: {
+          verifyCommand: RACE_VERIFY,
+          maxChangedFiles: 20,
+          maxChangedLines: 1200,
+          forbiddenPaths: ['.github/workflows/**', '.env', '.env.*', '*.pem', '*.key'],
+          timeoutSecs: 120,
+        },
       },
       repos: [
         { id: 'repo-demo', name: 'nova-demo-api', path: 'E:\\Projects\\NovaCode\\demo-workspace\\nova-demo', addedAt: now - 86400000 },
@@ -388,6 +579,81 @@ export class MockBackend {
           updatedAt: now - 8000000,
           lastActiveAt: now - 8000000,
         },
+        {
+          id: 's-race-claude',
+          title: '为 API 增加令牌桶限流',
+          brief: '实现按 API Key 的令牌桶限流中间件：429 响应带 retry-after，覆盖突发与回填测试，并补充文档。',
+          repoId: 'repo-demo',
+          repoPath: 'E:\\Projects\\NovaCode\\demo-workspace\\nova-demo',
+          baseBranch: 'main',
+          branch: 'nova/race-claude',
+          worktreePath: 'C:\\Users\\Administrator\\.nova-ade\\worktrees\\nova-demo\\s-race-claude',
+          agentId: 'claude',
+          agentName: 'Claude Code',
+          program: 'claude',
+          args: [],
+          promptMode: 'arg',
+          status: 'review',
+          createdAt: now - 2400000,
+          updatedAt: now - 420000,
+          lastActiveAt: now - 420000,
+          raceId: RACE_ID,
+        },
+        {
+          id: 's-race-codex',
+          title: '为 API 增加令牌桶限流',
+          brief: '实现按 API Key 的令牌桶限流中间件：429 响应带 retry-after，覆盖突发与回填测试，并补充文档。',
+          repoId: 'repo-demo',
+          repoPath: 'E:\\Projects\\NovaCode\\demo-workspace\\nova-demo',
+          baseBranch: 'main',
+          branch: 'nova/race-codex',
+          worktreePath: 'C:\\Users\\Administrator\\.nova-ade\\worktrees\\nova-demo\\s-race-codex',
+          agentId: 'codex',
+          agentName: 'Codex',
+          program: 'codex',
+          args: [],
+          promptMode: 'arg',
+          status: 'review',
+          createdAt: now - 2400000,
+          updatedAt: now - 510000,
+          lastActiveAt: now - 510000,
+          raceId: RACE_ID,
+        },
+        {
+          id: 's-race-opencode',
+          title: '为 API 增加令牌桶限流',
+          brief: '实现按 API Key 的令牌桶限流中间件：429 响应带 retry-after，覆盖突发与回填测试，并补充文档。',
+          repoId: 'repo-demo',
+          repoPath: 'E:\\Projects\\NovaCode\\demo-workspace\\nova-demo',
+          baseBranch: 'main',
+          branch: 'nova/race-opencode',
+          worktreePath: 'C:\\Users\\Administrator\\.nova-ade\\worktrees\\nova-demo\\s-race-opencode',
+          agentId: 'opencode',
+          agentName: 'OpenCode',
+          program: 'opencode',
+          args: [],
+          promptMode: 'stdin',
+          status: 'review',
+          createdAt: now - 2400000,
+          updatedAt: now - 650000,
+          lastActiveAt: now - 650000,
+          raceId: RACE_ID,
+        },
+      ],
+      races: [
+        {
+          id: RACE_ID,
+          title: '为 API 增加令牌桶限流',
+          brief: '实现按 API Key 的令牌桶限流中间件：429 响应带 retry-after，覆盖突发与回填测试，并补充文档。',
+          repoId: 'repo-demo',
+          repoPath: 'E:\\Projects\\NovaCode\\demo-workspace\\nova-demo',
+          baseBranch: 'main',
+          candidateIds: ['s-race-claude', 's-race-codex', 's-race-opencode'],
+          verifyCommand: RACE_VERIFY,
+          createdAt: now - 2400000,
+          updatedAt: now - 420000,
+          winnerId: null,
+        },
       ],
     };
     return JSON.stringify(s);
@@ -402,7 +668,7 @@ export class MockBackend {
       worktreeRoot: 'C:\\Users\\Administrator\\.nova-ade\\worktrees',
       shell,
       platform: 'windows',
-      version: '3.0.0',
+      version: '3.1.0',
     };
   }
 
@@ -475,6 +741,41 @@ export class MockBackend {
 
   async mergeBack(_repoPath: string, baseBranch: string, _branch: string, _title: string, _wt: string | null, cleanup: boolean): Promise<MergeResult> {
     return { commit: 'f2a91c4', cleaned: cleanup, baseBranch };
+  }
+
+  async candidateReport(worktree: string, baseBranch: string): Promise<CandidateReport> {
+    return demoReport(worktree, baseBranch);
+  }
+
+  async gateCheck(worktree: string, baseBranch: string, policy: GatePolicy, runVerification: boolean): Promise<GateReport> {
+    return demoGate(worktree, baseBranch, policy, runVerification);
+  }
+
+  async shipCandidate(
+    repoPath: string,
+    baseBranch: string,
+    branch: string,
+    _title: string,
+    worktreePath: string,
+    cleanup: boolean,
+    policy: GatePolicy,
+    allowFailedGate: boolean,
+  ): Promise<ShipResult> {
+    const gate = demoGate(worktreePath, baseBranch, policy, true);
+    if (gate.verdict === 'fail' && !allowFailedGate) {
+      const failed = gate.checks.filter((c) => c.status === 'fail').map((c) => `${c.label}：${c.detail}`);
+      return { merged: false, gate, merge: null, reason: `合并闸门未通过 — ${failed.join('；')}` };
+    }
+    return {
+      merged: true,
+      gate,
+      merge: { commit: '7c3f1a9', cleaned: cleanup, baseBranch },
+      reason: null,
+    };
+  }
+
+  async rebaseOnto(_worktree: string, baseBranch: string): Promise<RebaseResult> {
+    return { ok: true, conflictedFiles: [], message: `已变基到最新 ${baseBranch}`, ahead: 2, behind: 0 };
   }
 
   async listDir(path: string): Promise<FsEntry[]> {

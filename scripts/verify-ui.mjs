@@ -25,6 +25,8 @@ if (!browser) {
 const PORT = 4179;
 const views = [
   ['home', '#demo=home'],
+  ['race', '#demo=race&id=race-ratelimit&run=1'],
+  ['race-hub', '#demo=race&hub=1'],
   ['session-terminal', '#demo=session&tab=terminal'],
   ['session-changes', '#demo=session&tab=changes'],
   ['session-files', '#demo=session&tab=files'],

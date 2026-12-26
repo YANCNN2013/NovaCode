@@ -13,17 +13,20 @@ export function renderTitlebar(container: HTMLElement, ctx: UiContext): void {
 
   let crumbs: (string | HTMLElement)[] = [];
   if (store.route.view === 'home') {
-    crumbs = ['MISSION CONTROL', '·', `${store.state.sessions.filter((s) => !s.archived).length} sessions`, '·', `${store.state.repos.length} repositories`];
+    crumbs = ['MISSION CONTROL', `${store.state.sessions.filter((s) => !s.archived).length} sessions`, `${store.state.repos.length} repositories`];
   } else if (store.route.view === 'settings') {
-    crumbs = ['SETTINGS', '·', 'config.json'];
+    crumbs = ['SETTINGS', 'config.json'];
+  } else if (store.route.view === 'race') {
+    const race = store.race(store.route.raceId);
+    crumbs = race
+      ? ['AGENT RACE', race.title, `${race.candidateIds.length} candidates`]
+      : ['AGENT RACE', `${store.state.races.length} ${store.state.races.length === 1 ? 'race' : 'races'}`];
   } else {
     const session = store.session(store.route.sessionId);
     if (session) {
       crumbs = [
         h('span', { class: 'crumb-strong' }, session.repoPath.split(/[\\/]/).filter(Boolean).pop() || 'repo'),
-        '·',
         session.branch,
-        '·',
         `isolated worktree`,
       ];
     } else {

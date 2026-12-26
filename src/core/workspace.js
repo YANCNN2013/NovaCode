@@ -58,7 +58,7 @@ export function createWorkspace(ctx) {
     if (st.exists) {
       try { await ctx.editor.openFile(sample, { preview: false }); } catch (_) { /* noop */ }
     }
-    ctx.overlays.toast('示例项目已就绪：试试运行、调试、Git 提交与 Nova AI', 'success', { timeout: 4200 });
+    ctx.overlays.toast('示例项目已就绪：试试在 Nova ADE 控制台派发任务，或手动运行、调试与 Git 提交', 'success', { timeout: 4200 });
     return true;
   }
 

@@ -168,9 +168,9 @@ class ConfigManager {
       files[name] = this.readJson(name, this.defaultFiles[name]);
     }
     return {
-      format: 'novacode-config-backup',
+      format: 'nova-ade-config-backup',
       version: 1,
-      app: 'NovaCode',
+      app: 'Nova ADE',
       appVersion: appVersion || '',
       exportedAt: new Date().toISOString(),
       files
@@ -204,13 +204,13 @@ class ConfigManager {
         written.push(name);
       }
     }
-    if (!written.length) throw new Error('备份文件中没有可导入的 NovaCode 配置');
+    if (!written.length) throw new Error('备份文件中没有可导入的 Nova ADE 配置');
     return { files: written, exportedAt: parsed.exportedAt || null, appVersion: parsed.appVersion || null };
   }
 
   syncToFolder(folder) {
     if (!folder) throw new Error('未指定同步文件夹');
-    const targetDir = path.join(folder, 'NovaCode-config');
+    const targetDir = path.join(folder, 'NovaADE-config');
     fs.mkdirSync(targetDir, { recursive: true });
     for (const name of CONFIG_FILES) {
       const data = this.readJson(name, this.defaultFiles[name]);
@@ -224,8 +224,10 @@ class ConfigManager {
 
   syncFromFolder(folder) {
     if (!folder) throw new Error('未指定同步文件夹');
-    const sourceDir = path.join(folder, 'NovaCode-config');
-    if (!fs.existsSync(sourceDir)) throw new Error(`同步文件夹中不存在 NovaCode-config：${sourceDir}`);
+    const newDir = path.join(folder, 'NovaADE-config');
+    const legacyDir = path.join(folder, 'NovaCode-config');
+    const sourceDir = fs.existsSync(newDir) ? newDir : (fs.existsSync(legacyDir) ? legacyDir : newDir);
+    if (!fs.existsSync(sourceDir)) throw new Error(`同步文件夹中不存在 NovaADE-config：${sourceDir}`);
     const imported = [];
     for (const name of CONFIG_FILES) {
       const source = path.join(sourceDir, name);

@@ -391,7 +391,7 @@ export function createConfigCenter(ctx) {
     const current = getLocale();
     const answer = await ctx.overlays.choice({
       title: '选择界面语言 / Display Language',
-      message: '切换 NovaCode 的界面语言，设置会写入 settings.json 的 uiLanguage。',
+      message: '切换 Nova ADE 的界面语言，设置会写入 settings.json 的 uiLanguage。',
       detail: `当前：${current} · 也可以在 config/locales.json 中添加自定义语言与翻译覆盖。`,
       icon: 'Languages',
       buttons: options.map((o) => ({ id: o.id, label: `${o.id === current ? '● ' : ''}${o.label} (${o.id})`, kind: o.id === current ? 'primary' : 'secondary' })),

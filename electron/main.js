@@ -41,7 +41,8 @@ const git = require('./services/git');
 const { TerminalManager } = require('./services/terminal');
 const { RunnerManager } = require('./services/runner');
 const { DebugManager } = require('./services/debugger');
-const { chatWithOpenAICompatible } = require('./services/ai');
+const { LLMService } = require('./services/llm');
+const { AgentManager } = require('./services/agent');
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 const DIST_DIR = path.join(__dirname, '..', 'dist');
@@ -57,6 +58,9 @@ let settings = null;
 let config = null;
 let remotes = null;
 let extensions = null;
+let llm = null;
+let agent = null;
+const pendingAgentPerms = new Map();
 const terminals = new TerminalManager();
 const runners = new RunnerManager();
 const debuggerManager = new DebugManager();
@@ -69,6 +73,10 @@ const watcher = new files.WorkspaceWatcher((change) => {
 
 function sendTo(win, channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+function broadcast(channel, payload) {
+  for (const win of BrowserWindow.getAllWindows()) sendTo(win, channel, payload);
 }
 
 function registerAppProtocol() {
@@ -114,7 +122,7 @@ function createWindow() {
     show: false,
     frame: false,
     backgroundColor: '#0b0d13',
-    title: 'NovaCode',
+    title: 'Nova ADE',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -273,7 +281,7 @@ function registerIpc() {
     const win = BrowserWindow.fromWebContents(e.sender);
     const res = await dialog.showMessageBox(win, {
       type: opts.danger ? 'warning' : 'question',
-      title: opts.title || 'NovaCode',
+      title: opts.title || 'Nova ADE',
       message: opts.message || '确定要继续吗？',
       detail: opts.detail || '',
       buttons: [opts.confirmLabel || '确定', opts.cancelLabel || '取消'],
@@ -287,7 +295,7 @@ function registerIpc() {
     const win = BrowserWindow.fromWebContents(e.sender);
     await dialog.showMessageBox(win, {
       type: opts.type || 'info',
-      title: opts.title || 'NovaCode',
+      title: opts.title || 'Nova ADE',
       message: opts.message || '',
       detail: opts.detail || '',
       buttons: [opts.button || '好的'],
@@ -422,8 +430,8 @@ function registerIpc() {
     const win = BrowserWindow.fromWebContents(e.sender);
     const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const res = await dialog.showSaveDialog(win, {
-      title: '导出 NovaCode 配置备份',
-      defaultPath: path.join(app.getPath('documents'), `NovaCode-config-${date}.json`),
+      title: '导出 Nova ADE 配置备份',
+      defaultPath: path.join(app.getPath('documents'), `NovaADE-config-${date}.json`),
       filters: [{ name: 'JSON 配置备份', extensions: ['json'] }],
       buttonLabel: '导出备份'
     });
@@ -434,7 +442,7 @@ function registerIpc() {
   ipcMain.handle('config:import', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
     const res = await dialog.showOpenDialog(win, {
-      title: '导入 NovaCode 配置备份',
+      title: '导入 Nova ADE 配置备份',
       properties: ['openFile'],
       filters: [{ name: 'JSON 配置备份', extensions: ['json'] }],
       buttonLabel: '导入'
@@ -515,12 +523,40 @@ function registerIpc() {
     return next;
   });
 
-  // ---------- AI ----------
-  ipcMain.handle('ai:chat', (_e, payload = {}) => chatWithOpenAICompatible(payload));
+  // ---------- AI / LLM ----------
+  ipcMain.handle('ai:chat', (e, payload = {}) => llm.chat(settings.get(), payload, {
+    onDelta: (delta, full) => sendTo(BrowserWindow.fromWebContents(e.sender), 'ai:stream', { requestId: payload.requestId || '', delta, full })
+  }));
+  ipcMain.handle('ai:providers', () => llm.providers());
+  ipcMain.handle('ai:listModels', (_e, overrides = {}) => llm.listModels(settings.get(), overrides || {}));
+  ipcMain.handle('ai:test', (_e, overrides = {}) => llm.testConnection(settings.get(), overrides || {}));
+  ipcMain.handle('llm:status', () => llm.status(settings.get()));
+  ipcMain.handle('llm:catalog', () => llm.catalog());
+  ipcMain.handle('llm:start', (_e, overrides = {}) => llm.startLocal(settings.get(), overrides || {}));
+  ipcMain.handle('llm:stop', () => llm.stopLocal());
+  ipcMain.handle('llm:download', (_e, id) => llm.downloadModel(id));
+  ipcMain.handle('llm:pull', (_e, model) => llm.pullOllama(model));
+
+  // ---------- Nova ADE（智能体开发环境）----------
+  ipcMain.handle('ade:list', () => agent.listSessions());
+  ipcMain.handle('ade:get', (_e, id) => agent.getSession(id));
+  ipcMain.handle('ade:start', (_e, payload = {}) => agent.startTask(payload || {}));
+  ipcMain.handle('ade:cancel', (_e, id) => agent.cancelTask(id));
+  ipcMain.handle('ade:rollback', (_e, id) => agent.rollbackTask(id));
+  ipcMain.handle('ade:delete', (_e, id) => agent.deleteSession(id));
+  ipcMain.handle('ade:diff', (_e, { id, relPath } = {}) => agent.getChangeDiff(id, relPath));
+  ipcMain.handle('ade:permissionResponse', (_e, { requestId, approved } = {}) => {
+    const pending = pendingAgentPerms.get(requestId);
+    if (!pending) return { ok: false };
+    clearTimeout(pending.timer);
+    pendingAgentPerms.delete(requestId);
+    pending.resolve({ approved: Boolean(approved) });
+    return { ok: true };
+  });
 
   // ---------- app ----------
   ipcMain.handle('app:getInfo', () => ({
-    name: 'NovaCode',
+    name: 'Nova ADE',
     version: app.getVersion(),
     platform: process.platform,
     arch: process.arch,
@@ -546,6 +582,29 @@ app.whenReady().then(() => {
   settings = new JsonStore(config.filePath('settings.json'), DEFAULT_SETTINGS);
   remotes = new RemoteManager(config);
   extensions = new ExtensionManager(config, app.getPath('userData'));
+  llm = new LLMService({
+    userDataDir: app.getPath('userData'),
+    getSettings: () => settings.get(),
+    emit: (ev) => broadcast('llm:event', ev)
+  });
+  agent = new AgentManager({
+    userDataDir: app.getPath('userData'),
+    getSettings: () => settings.get(),
+    getLlm: () => llm,
+    emit: (ev) => broadcast('ade:event', ev),
+    requestPermission: (req) => new Promise((resolve) => {
+      const win = mainWindow || BrowserWindow.getAllWindows()[0];
+      if (!win) { resolve({ approved: false }); return; }
+      const requestId = `perm_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const timer = setTimeout(() => {
+        pendingAgentPerms.delete(requestId);
+        resolve({ approved: false, timeout: true });
+      }, 120000);
+      pendingAgentPerms.set(requestId, { resolve, timer });
+      sendTo(win, 'ade:permission', { requestId, ...req });
+    }),
+    onFileChanged: (absPath, type) => broadcast('fs:changed', { type: type || 'change', path: absPath })
+  });
   git.setRemoteAdapter({
     isRemote,
     execGit: (root, args) => remotes.execGit(root, args),
@@ -578,5 +637,13 @@ app.on('before-quit', () => {
   terminals.killAll();
   runners.killAll();
   debuggerManager.stop();
+  try { llm?.dispose(); } catch (_) { /* noop */ }
+  try {
+    for (const s of agent?.listSessions?.() || []) {
+      if (s.status === 'running' || s.status === 'queued') agent.cancelTask(s.id);
+    }
+  } catch (_) { /* noop */ }
+  for (const p of pendingAgentPerms.values()) { try { clearTimeout(p.timer); p.resolve({ approved: false }); } catch (_) { /* noop */ } }
+  pendingAgentPerms.clear();
   try { remotes.disconnectAll(); } catch (_) { /* noop */ }
 });

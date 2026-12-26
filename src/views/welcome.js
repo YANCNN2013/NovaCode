@@ -13,14 +13,14 @@ export function createWelcome(ctx) {
         <div class="welcome-hero">
           <div class="welcome-logo">${logoSvg(56)}</div>
           <div class="welcome-copy">
-            <div class="welcome-eyebrow"><span class="pulse-dot"></span> <span data-i18n="welcome.eyebrow">NovaCode Studio · 桌面 IDE</span>${ws ? ` · ${escapeHtml(ws.name)}` : ''}</div>
-            <h1 class="welcome-title"><span data-i18n="welcome.titleLead">专注代码，</span><span data-i18n="welcome.titleAccent">其余交给 NovaCode</span></h1>
-            <p class="welcome-sub" data-i18n="welcome.subtitle">集成 Monaco 智能编辑、多语言运行与 Node 断点调试、真实 Git 工作流、xterm 终端、全局搜索和 Nova AI 助手的一体化桌面开发环境。</p>
+            <div class="welcome-eyebrow"><span class="pulse-dot"></span> <span data-i18n="welcome.eyebrow">Nova ADE · 智能体开发环境</span>${ws ? ` · ${escapeHtml(ws.name)}` : ''}</div>
+            <h1 class="welcome-title"><span data-i18n="welcome.titleLead">把目标交给 ADE，</span><span data-i18n="welcome.titleAccent">规划、编码、验证、回滚</span></h1>
+            <p class="welcome-sub" data-i18n="welcome.subtitle">Agentic Development Environment：你描述任务目标，Nova ADE 自主规划步骤、调用工具读写工作区文件、运行命令与测试，并展示完整时间线、变更 Diff 与检查点回滚。底层支持本地轻量 LLM 与在线 API，IDE 编辑、终端、Git、调试与 VS Code VSIX 扩展作为检查与兜底界面完整保留。</p>
             <div class="welcome-actions">
-              <button class="btn btn-primary" data-welcome="open-folder">${icon('FolderOpen', 15)} <span data-i18n="welcome.openFolder">打开文件夹</span></button>
+              <button class="btn btn-primary ade-welcome-cta" data-welcome="new-task">${icon('Bot', 15)} <span data-i18n="welcome.newTask">新建 ADE 任务</span></button>
+              <button class="btn btn-secondary" data-welcome="open-folder">${icon('FolderOpen', 15)} <span data-i18n="welcome.openFolder">打开文件夹</span></button>
               <button class="btn btn-secondary" data-welcome="open-demo">${icon('Rocket', 15)} <span data-i18n="welcome.openDemo">打开示例项目</span></button>
               <button class="btn btn-ghost" data-welcome="new-file">${icon('FilePlus2', 15)} <span data-i18n="welcome.newFile">新建文件</span></button>
-              <button class="btn btn-ghost" data-welcome="remote">${icon('Server', 15)} <span data-i18n="welcome.remoteBtn">连接远程主机</span></button>
             </div>
           </div>
         </div>
@@ -45,6 +45,10 @@ export function createWelcome(ctx) {
           <div class="welcome-card">
             <div class="welcome-card-head"><span data-i18n="welcome.startTitle">快速开始</span><span class="faint" style="font-weight:500;letter-spacing:0;text-transform:none" data-i18n="welcome.quickStartHint">点击即可体验</span></div>
             <div class="welcome-features">
+              <button class="feature-tile ade-feature-primary" data-welcome-feature="ai">
+                <span class="ft-icon">${icon('Bot', 15)}</span>
+                <span><span class="ft-title" data-i18n="welcome.feat.ai.t">Nova ADE 任务控制台</span><span class="ft-desc" data-i18n="welcome.feat.ai.d">自主规划、修改文件、运行验证、Diff 与一键回滚</span></span>
+              </button>
               <button class="feature-tile" data-welcome-feature="palette">
                 <span class="ft-icon">${icon('Command', 15)}</span>
                 <span><span class="ft-title" data-i18n="welcome.feat.palette.t">命令面板</span><span class="ft-desc" data-i18n="welcome.feat.palette.d">Ctrl+Shift+P 统一调度全部功能</span></span>
@@ -57,24 +61,20 @@ export function createWelcome(ctx) {
                 <span class="ft-icon">${icon('GitBranch', 15)}</span>
                 <span><span class="ft-title" data-i18n="welcome.feat.git.t">Git 工作流</span><span class="ft-desc" data-i18n="welcome.feat.git.d">差异对比、暂存、提交历史与分支管理</span></span>
               </button>
-              <button class="feature-tile" data-welcome-feature="ai">
-                <span class="ft-icon">${icon('Sparkles', 15)}</span>
-                <span><span class="ft-title" data-i18n="welcome.feat.ai.t">Nova AI 助手</span><span class="ft-desc" data-i18n="welcome.feat.ai.d">离线代码解读、审查、测试生成，可接在线模型</span></span>
-              </button>
             </div>
           </div>
         </div>
 
         <div class="welcome-shortcuts">
+          <div class="shortcut-card"><span class="kbd">Ctrl</span><span class="kbd">Shift</span><span class="kbd">A</span><span data-i18n="welcome.sc.ade">打开 ADE 控制台</span></div>
+          <div class="shortcut-card"><span class="kbd">Ctrl</span><span class="kbd">Shift</span><span class="kbd">T</span><span data-i18n="welcome.sc.tasks">切换 ADE 任务</span></div>
           <div class="shortcut-card"><span class="kbd">Ctrl</span><span class="kbd">P</span><span data-i18n="welcome.sc.open">快速打开文件</span></div>
           <div class="shortcut-card"><span class="kbd">Ctrl</span><span class="kbd">\`</span><span data-i18n="welcome.sc.term">切换集成终端</span></div>
-          <div class="shortcut-card"><span class="kbd">Ctrl</span><span class="kbd">\\</span><span data-i18n="welcome.sc.split">拆分编辑器</span></div>
-          <div class="shortcut-card"><span class="kbd">F5</span><span data-i18n="welcome.sc.debug">调试 / 继续</span></div>
         </div>
 
         <div class="welcome-foot">
-          ${icon('Sparkles', 14)}
-          <span data-i18n="welcome.foot">提示：把文件夹直接拖进窗口即可打开；在编辑器行号左侧点击可设置断点，按 F1 查看全部命令。</span>
+          ${icon('Bot', 14)}
+          <span data-i18n="welcome.foot">提示：在右侧 Nova ADE 控制台输入任务目标，智能体会先规划再动手修改；每次文件修改自动保存快照，可点击文件查看 Diff 并一键回滚。</span>
         </div>
       </div>`;
 
@@ -84,6 +84,7 @@ export function createWelcome(ctx) {
         if (action === 'open-folder') ctx.workspace.openFolderDialog();
         else if (action === 'open-demo') ctx.workspace.openDemo();
         else if (action === 'new-file') ctx.editor.openUntitled();
+        else if (action === 'new-task') { ctx.ai?.toggle?.(true); ctx.ai?.newTask?.(); ctx.ai?.focusInput?.(); }
         else if (action === 'remote') ctx.sidebar.show('remote');
       });
     });
@@ -93,7 +94,7 @@ export function createWelcome(ctx) {
         if (f === 'palette') ctx.palette.openCommands();
         else if (f === 'debug') { ctx.sidebar.show('run'); }
         else if (f === 'git') { ctx.sidebar.show('scm'); }
-        else if (f === 'ai') ctx.ai.toggle(true);
+        else if (f === 'ai') { ctx.ai.toggle(true); ctx.ai.newTask?.(); ctx.ai.focusInput?.(); }
       });
     });
     host.querySelectorAll('[data-recent]').forEach((row) => {

@@ -212,7 +212,7 @@ export function createPanel(ctx) {
   function renderConsole() {
     const logs = ctx.runView?.getConsoleLogs?.() || [];
     if (!logs.length) {
-      consoleEl.innerHTML = `<div class="cl-sys">NovaCode 调试控制台\n启动调试（F5）后，可在此查看程序输出，并对当前调用帧中的表达式求值。\n在编辑器中点击行号左侧即可设置断点。</div>`;
+      consoleEl.innerHTML = `<div class="cl-sys">Nova ADE 调试控制台\n启动调试（F5）后，可在此查看程序输出，并对当前调用帧中的表达式求值。\n在编辑器中点击行号左侧即可设置断点。</div>`;
       consoleRendered = 0;
       consoleDirty = false;
       return;

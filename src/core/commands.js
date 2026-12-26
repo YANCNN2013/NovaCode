@@ -304,7 +304,19 @@ export function createCommands(ctx) {
     run: () => ctx.sidebar.toggle('extensions')
   });
   register({
-    id: 'ai.toggle', title: '切换 Nova AI 助手', category: '查看', icon: 'Sparkles', key: comboDisplay('Mod+Shift+KeyA', isMac),
+    id: 'view.showTasks', title: '显示 ADE 任务', category: '查看', icon: 'Bot', key: comboDisplay('Mod+Shift+KeyT', isMac),
+    run: () => ctx.sidebar.toggle('tasks')
+  });
+  register({
+    id: 'ade.newTask', title: 'ADE：新建智能体任务', category: 'ADE', icon: 'Bot', key: comboDisplay('Mod+Alt+KeyN', isMac),
+    run: () => { ctx.ai?.toggle?.(true); ctx.ai?.newTask?.(); ctx.ai?.focusInput?.(); }
+  });
+  register({
+    id: 'ade.openConsole', title: 'ADE：聚焦智能体控制台', category: 'ADE', icon: 'MessageSquare', key: comboDisplay('Mod+Shift+KeyA', isMac),
+    run: () => { ctx.ai?.toggle?.(true); ctx.ai?.focusInput?.(); }
+  });
+  register({
+    id: 'ai.toggle', title: '切换 Nova ADE 智能体控制台', category: '查看', icon: 'Bot', key: comboDisplay('Mod+Shift+KeyA', isMac),
     run: () => ctx.ai?.toggle?.()
   });
 
@@ -482,7 +494,7 @@ export function createCommands(ctx) {
     run: () => showShortcuts()
   });
   register({
-    id: 'help.about', title: '关于 NovaCode', category: '帮助', icon: 'Info',
+    id: 'help.about', title: '关于 Nova ADE', category: '帮助', icon: 'Info',
     run: () => showAbout()
   });
   register({
@@ -521,8 +533,9 @@ export function createCommands(ctx) {
       ['Ctrl+S / Ctrl+Shift+S / Ctrl+Alt+S', '保存 / 另存为 / 全部保存'],
       ['Ctrl+N / Ctrl+O / Ctrl+W', '新建文件 / 打开文件 / 关闭当前标签'],
       ['Ctrl+B / Ctrl+J / Ctrl+`', '切换侧边栏 / 面板 / 终端'],
+      ['Ctrl+Shift+T', 'ADE 任务列表（查看历史任务、状态与回滚）'],
+      ['Ctrl+Shift+A', '打开 / 关闭 Nova ADE 智能体控制台'],
       ['Ctrl+Shift+E / F / G / D / X', '资源管理器 / 搜索 / 源代码管理 / 运行调试 / 扩展'],
-      ['Ctrl+Shift+A', '切换 Nova AI 助手'],
       ['Ctrl+\\', '拆分编辑器（主区域 / 侧区域）'],
       ['Ctrl+1 / Ctrl+2 / Ctrl+Tab', '聚焦第一 / 第二个编辑组 / 下一个标签'],
       ['Ctrl+, / Ctrl+Shift+O / Ctrl+G', '设置 / 打开文件夹 / 转到行'],
@@ -556,14 +569,15 @@ export function createCommands(ctx) {
     }
     const html = `<div style="text-align:center;padding:6px 4px 4px">
       <div style="width:64px;height:64px;margin:0 auto 12px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg, rgba(var(--accent-rgb),.2), rgba(34,211,238,.08));border:1px solid rgba(var(--accent-rgb),.35)">${logoSvg(38)}</div>
-      <div style="font-size:18px;font-weight:750;color:var(--text-strong);letter-spacing:-.01em">NovaCode</div>
-      <div style="font-size:12px;color:var(--text-muted);margin-top:4px">版本 v${escapeHtml(info.version || '1.0.0')} · 桌面集成开发环境</div>
+      <div style="font-size:18px;font-weight:750;color:var(--text-strong);letter-spacing:-.01em">Nova ADE</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px">版本 v${escapeHtml(info.version || '2.0.0')} · Agentic Development Environment（智能体开发环境）</div>
       <div style="font-size:12px;color:var(--text-muted);line-height:1.75;margin-top:14px;text-align:left;background:var(--bg-raised);border:1px solid var(--border-soft);border-radius:10px;padding:10px 13px">
-        基于 <b style="color:var(--text)">Electron + Vite + 原生 JavaScript</b> 构建，集成 Monaco Editor、xterm.js、node-pty 与 Node.js Inspector。<br/>
+        以任务与智能体为核心：自主规划、工具调用读写工作区、运行命令验证、时间线 / Diff / 快照回滚；支持本地轻量 LLM 与在线 API，保留 Monaco 编辑器、终端、Git、调试与 VS Code VSIX 扩展作为检查与兜底界面。<br/>
+        基于 <b style="color:var(--text)">Electron + Vite + 原生 JavaScript</b> 构建。<br/>
         运行平台：${escapeHtml(info.platform || api.platform)} / ${escapeHtml(info.arch || '')} · Electron ${escapeHtml(info.electron || '')} · Chromium ${escapeHtml(info.chrome || '')}
       </div>
     </div>`;
-    await ctx.overlays.openModal({ title: '关于 NovaCode', html, actions: [{ label: '关闭', primary: true }], width: 440 });
+    await ctx.overlays.openModal({ title: '关于 Nova ADE', html, actions: [{ label: '关闭', primary: true }], width: 440 });
   }
 
   /* ----------------------------- Keybindings ----------------------------- */
@@ -588,6 +602,7 @@ export function createCommands(ctx) {
     { combo: 'Mod+Shift+KeyG', command: 'view.showScm', global: true },
     { combo: 'Mod+Shift+KeyD', command: 'view.showRun', global: true },
     { combo: 'Mod+Shift+KeyX', command: 'view.showExtensions', global: true },
+    { combo: 'Mod+Shift+KeyT', command: 'view.showTasks', global: true },
     { combo: 'Mod+Shift+KeyA', command: 'ai.toggle', global: true },
     { combo: 'Mod+Backslash', command: 'view.splitEditor', global: true },
     { combo: 'Mod+Shift+Backslash', command: 'view.splitEditor', global: true },

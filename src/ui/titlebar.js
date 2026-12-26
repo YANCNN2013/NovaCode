@@ -16,18 +16,18 @@ export function createTitlebar(ctx) {
     '文件': 'menu.file', '编辑': 'menu.edit', '选择': 'menu.selection', '查看': 'menu.view', '运行': 'menu.run', '终端': 'menu.terminal', '帮助': 'menu.help',
     '新建文件': 'menu.newFile', '打开文件…': 'menu.openFile', '打开文件夹…': 'menu.openFolder', '打开示例项目': 'menu.openDemo', '关闭文件夹': 'menu.closeFolder',
     '保存': 'menu.save', '另存为…': 'menu.saveAs', '全部保存': 'menu.saveAll', '关闭编辑器': 'menu.closeEditor', '关闭所有编辑器': 'menu.closeAll',
-    '设置': 'menu.settings', '退出 NovaCode': 'menu.exit',
+    '设置': 'menu.settings', '退出 Nova ADE': 'menu.exit',
     '撤销': 'menu.undo', '重做': 'menu.redo', '剪切': 'menu.cut', '复制': 'menu.copy', '粘贴': 'menu.paste', '全选': 'menu.selectAll',
     '查找': 'menu.find', '替换': 'menu.replace', '切换行注释': 'menu.toggleComment', '格式化文档': 'menu.format',
     '向上添加光标': 'menu.cursorUp', '向下添加光标': 'menu.cursorDown', '添加下一个匹配项': 'menu.addNextMatch', '选择所有匹配项': 'menu.selectAllMatches', '转到行/列…': 'menu.gotoLine',
     '命令面板…': 'menu.commandPalette', '快速打开文件…': 'menu.quickOpen', '资源管理器': 'menu.explorer', '搜索': 'menu.search', '源代码管理': 'menu.scm',
     '运行和调试': 'menu.runView', '扩展': 'menu.extensions', '远程开发': 'menu.remote', '侧边栏': 'menu.sidebar', '面板': 'menu.panel',
-    'Nova AI 助手': 'menu.aiPanel', '向右拆分编辑器': 'menu.splitRight', '最大化面板 / 还原': 'menu.maximizePanel',
+    'Nova ADE 控制台': 'menu.aiPanel', '向右拆分编辑器': 'menu.splitRight', '最大化面板 / 还原': 'menu.maximizePanel',
     '运行当前文件': 'menu.runFile', '继续调试': 'menu.continueDebug', '开始调试': 'menu.startDebug', '停止': 'menu.stop', '重新启动调试': 'menu.restartDebug',
     '切换断点': 'menu.toggleBreakpoint', '运行自定义命令…': 'menu.runCustom',
     '新建终端': 'menu.newTerminal', '切换终端面板': 'menu.toggleTerminal', '终止当前终端': 'menu.killTerminal',
     '显示输出面板': 'menu.showOutput', '显示问题面板': 'menu.showProblems', '显示调试控制台': 'menu.showDebugConsole',
-    '键盘快捷键参考': 'menu.shortcuts', '切换开发者工具': 'menu.toggleDevTools', '关于 NovaCode': 'menu.about'
+    '键盘快捷键参考': 'menu.shortcuts', '切换开发者工具': 'menu.toggleDevTools', '关于 Nova ADE': 'menu.about'
   };
   function tr(label) {
     if (label === '终端') return t('menu.terminalPanel');
@@ -56,7 +56,7 @@ export function createTitlebar(ctx) {
         { label: 'JSON 配置中心…', labelKey: 'menu.configCenter', action: () => cmd('app.configCenter') },
         { label: '切换界面语言…', action: () => cmd('app.configLanguage') },
         { separator: true },
-        { label: '退出 NovaCode', action: () => api.window.close() }
+        { label: '退出 Nova ADE', action: () => api.window.close() }
       ]
     },
     {
@@ -107,6 +107,7 @@ export function createTitlebar(ctx) {
           { label: '命令面板…', shortcut: 'Ctrl+Shift+P', action: () => cmd('view.commandPalette') },
           { label: '快速打开文件…', shortcut: 'Ctrl+P', action: () => cmd('view.quickOpen') },
           { separator: true },
+          { label: 'ADE 任务', shortcut: 'Ctrl+Shift+T', checked: cur === 'tasks', action: () => ctx.sidebar.toggle('tasks') },
           { label: '资源管理器', shortcut: 'Ctrl+Shift+E', checked: cur === 'explorer', action: () => ctx.sidebar.toggle('explorer') },
           { label: '搜索', shortcut: 'Ctrl+Shift+F', checked: cur === 'search', action: () => ctx.sidebar.toggle('search') },
           { label: '源代码管理', shortcut: 'Ctrl+Shift+G', checked: cur === 'scm', action: () => ctx.sidebar.toggle('scm') },
@@ -117,7 +118,7 @@ export function createTitlebar(ctx) {
           { label: '侧边栏', shortcut: 'Ctrl+B', checked: !ctx.sidebar.isHidden(), action: () => cmd('view.toggleSidebar') },
           { label: '面板', shortcut: 'Ctrl+J', checked: panelVisible, action: () => cmd('view.togglePanel') },
           { label: '终端', shortcut: 'Ctrl+`', checked: panelVisible && ctx.panel?.getActiveTab?.() === 'terminal', action: () => cmd('terminal.toggle') },
-          { label: 'Nova AI 助手', shortcut: 'Ctrl+Shift+A', checked: aiOpen, action: () => cmd('ai.toggle'), disabled: ctx.state.modules.ai === false },
+          { label: 'Nova ADE 控制台', shortcut: 'Ctrl+Shift+A', checked: aiOpen, action: () => cmd('ai.toggle'), disabled: ctx.state.modules.ai === false },
           { separator: true },
           { label: '向右拆分编辑器', shortcut: 'Ctrl+\\', action: () => cmd('view.splitEditor') },
           { label: '最大化面板 / 还原', action: () => cmd('view.maximizePanel'), disabled: !ctx.panel?.isVisible?.() },
@@ -170,7 +171,7 @@ export function createTitlebar(ctx) {
         { label: '设置', shortcut: 'Ctrl+,', action: () => cmd('app.settings') },
         { separator: true },
         { label: '切换开发者工具', shortcut: 'Ctrl+Shift+I', action: () => api.window.toggleDevTools() },
-        { label: '关于 NovaCode', action: () => showAbout() }
+        { label: '关于 Nova ADE', action: () => showAbout() }
       ]
     }
   ];
@@ -178,7 +179,7 @@ export function createTitlebar(ctx) {
   /* ----------------------------- DOM ----------------------------- */
   el.innerHTML = `
     <div class="titlebar-left">
-      <button class="brand" data-brand data-i18n-title="titlebar.brand" title="NovaCode · 点击打开命令面板" aria-label="NovaCode">${logoSvg(23)}</button>
+      <button class="brand" data-brand data-i18n-title="titlebar.brand" title="Nova ADE · 点击打开命令面板" aria-label="Nova ADE">${logoSvg(23)}<span class="brand-wordmark">ADE</span></button>
       <nav class="menubar" aria-label="主菜单">
         ${MENUS.map((m) => `<button class="menu-trigger" data-menu="${m.id}" aria-haspopup="true" aria-expanded="false">${escapeHtml(tr(m.label))}</button>`).join('')}
       </nav>
@@ -191,7 +192,7 @@ export function createTitlebar(ctx) {
       </button>
     </div>
     <div class="titlebar-right">
-      <button class="ai-toggle-pill" data-ai-toggle title="打开 / 关闭 Nova AI 助手（Ctrl+Shift+A）">${icon('Sparkles', 13)} <span>Nova AI</span></button>
+      <button class="ai-toggle-pill" data-ai-toggle title="打开 / 关闭 Nova ADE 智能体控制台（Ctrl+Shift+A）">${icon('Bot', 13)} <span>Nova ADE</span></button>
       <div class="window-controls">
         <button class="win-btn" data-win="min" title="最小化" aria-label="最小化">${icon('Minus', 15)}</button>
         <button class="win-btn" data-win="max" title="最大化" aria-label="最大化">${icon('Square', 12)}</button>
@@ -319,7 +320,8 @@ export function createTitlebar(ctx) {
       ['Ctrl+N / Ctrl+O / Ctrl+W', '新建文件 / 打开文件 / 关闭当前标签'],
       ['Ctrl+B / Ctrl+J / Ctrl+`', '切换侧边栏 / 面板 / 终端'],
       ['Ctrl+Shift+E / F / G / D / X', '资源管理器 / 搜索 / 源代码管理 / 运行调试 / 扩展'],
-      ['Ctrl+Shift+A', '切换 Nova AI 助手'],
+      ['Ctrl+Shift+T', '切换 ADE 任务列表（Ctrl+Shift+T）'],
+      ['Ctrl+Shift+A', '打开 / 关闭 Nova ADE 智能体控制台'],
       ['Ctrl+\\', '拆分编辑器（主区域 / 侧区域）'],
       ['Ctrl+1 / Ctrl+2 / Ctrl+Tab', '聚焦第一 / 第二个编辑组 / 下一个标签'],
       ['Ctrl+, / Ctrl+Shift+O / Ctrl+G', '设置 / 打开文件夹 / 转到行'],
@@ -350,15 +352,16 @@ export function createTitlebar(ctx) {
     }
     const html = `<div style="text-align:center;padding:6px 4px 4px">
       <div style="width:64px;height:64px;margin:0 auto 12px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg, rgba(var(--accent-rgb),.2), rgba(34,211,238,.08));border:1px solid rgba(var(--accent-rgb),.35)">${logoSvg(38)}</div>
-      <div style="font-size:18px;font-weight:750;color:var(--text-strong);letter-spacing:-.01em">NovaCode</div>
-      <div style="font-size:12px;color:var(--text-muted);margin-top:4px">版本 v${escapeHtml(info.version || '1.1.0')} · 桌面集成开发环境</div>
+      <div style="font-size:18px;font-weight:750;color:var(--text-strong);letter-spacing:-.01em">Nova ADE</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px">版本 v${escapeHtml(info.version || '2.0.0')} · Agentic Development Environment（智能体开发环境）</div>
       <div style="font-size:12px;color:var(--text-muted);line-height:1.75;margin-top:14px;text-align:left;background:var(--bg-raised);border:1px solid var(--border-soft);border-radius:10px;padding:10px 13px">
-        基于 <b style="color:var(--text)">Electron + Vite + 原生 JavaScript</b> 构建，集成 Monaco Editor、xterm.js、node-pty 与 Node.js Inspector。<br/>
+        以任务与智能体为核心：自主规划、工具调用读写工作区、运行命令验证、时间线 / Diff / 快照回滚。内置本地轻量 LLM 与在线 API 接入，并保留 Monaco 编辑器、xterm 终端、Git、调试与 VS Code VSIX 扩展作为检查与兜底界面。<br/>
+        基于 <b style="color:var(--text)">Electron + Vite + 原生 JavaScript</b> 构建。<br/>
         运行平台：${escapeHtml(info.platform || api.platform)} / ${escapeHtml(info.arch || '')} · Electron ${escapeHtml(info.electron || '')} · Chromium ${escapeHtml(info.chrome || '')}
       </div>
     </div>`;
     await ctx.overlays.openModal({
-      title: '关于 NovaCode',
+      title: '关于 Nova ADE',
       html,
       actions: [{ label: '关闭', primary: true }],
       width: 440
@@ -371,7 +374,7 @@ export function createTitlebar(ctx) {
 
   el.querySelector('[data-ai-toggle]').addEventListener('click', () => {
     if (ctx.state.modules.ai === false) {
-      ctx.overlays.toast('Nova AI 模块已停用，可在“扩展”中重新启用', 'info', { timeout: 2400 });
+      ctx.overlays.toast('Nova ADE 模块已停用，可在“扩展”中重新启用', 'info', { timeout: 2400 });
       return;
     }
     ctx.ai?.toggle?.();
@@ -406,7 +409,7 @@ export function createTitlebar(ctx) {
     const pill = el.querySelector('[data-ai-toggle]');
     if (pill) {
       pill.classList.toggle('active', Boolean(v));
-      pill.title = getLoc() === 'zh-CN' ? (v ? '关闭 Nova AI 助手（Ctrl+Shift+A）' : '打开 Nova AI 助手（Ctrl+Shift+A）') : (v ? `Close Nova AI (Ctrl+Shift+A)` : `Open Nova AI (Ctrl+Shift+A)`);
+      pill.title = getLoc() === 'zh-CN' ? (v ? '关闭 Nova ADE 智能体控制台（Ctrl+Shift+A）' : '打开 Nova ADE 智能体控制台（Ctrl+Shift+A）') : (v ? `Close Nova ADE (Ctrl+Shift+A)` : `Open Nova ADE (Ctrl+Shift+A)`);
     }
   }
   function updateAiVisibility() {

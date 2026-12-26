@@ -5,8 +5,8 @@ import { t, applyI18nDom } from '../core/i18n.js';
 
 const MODULES = [
   {
-    id: 'ai', name: 'Nova AI 编程助手', icon: 'Sparkles', tone: '', version: '1.1.0', category: '核心',
-    desc: '内置离线编程问答、代码解释、错误诊断与重构建议，并支持接入任意 OpenAI 兼容模型。',
+    id: 'ai', name: 'Nova ADE 智能体控制台', icon: 'Bot', tone: '', version: '2.0.0', category: '核心',
+    desc: 'Agentic Development Environment 核心：自主规划任务、调用工具读写工作区文件、运行命令验证、展示时间线与 Diff、检查点回滚；使用真实本地轻量 LLM 或在线 API。',
     modKey: 'ai'
   },
   {
@@ -176,7 +176,7 @@ export function createExtensions(ctx) {
       html = `<div class="empty-state" style="padding-top:34px">${icon('PackageSearch', 26, 'empty-icon')}<span>没有找到与 “${escapeHtml(query)}” 匹配的扩展、工具链或主题<br/>试试搜索 “Python”、“Git”、“VSIX”、“主题” 或 “Rust”</span></div>`;
     } else {
       html += `<div class="settings-note" style="margin:12px 10px 0;padding:9px 11px;border-radius:10px;background:var(--bg-raised);border:1px solid var(--border-soft);font-size:11px;line-height:1.6;color:var(--text-faint)">
-        <b style="color:var(--text-muted)">关于扩展兼容性</b><br/>NovaCode 1.1 通过解析 VSIX 的 <code>package.json</code> contributes 字段，提供语言注册、TextMate→Monarch 语法高亮、代码片段、主题、快捷键与命令清单；不会执行扩展包内的任意 Node.js 代码（无扩展宿主）。内置语言已覆盖 70+ Monaco 语言，工具链探测涵盖 40+ 常见编译器与运行时。
+        <b style="color:var(--text-muted)">关于扩展兼容性</b><br/>Nova ADE 2.0 通过解析 VSIX 的 <code>package.json</code> contributes 字段，提供语言注册、TextMate→Monarch 语法高亮、代码片段、主题、快捷键与命令清单；不会执行扩展包内的任意 Node.js 代码（无扩展宿主）。内置语言已覆盖 70+ Monaco 语言，工具链探测涵盖 40+ 常见编译器与运行时。
       </div>`;
     }
 
@@ -191,7 +191,7 @@ export function createExtensions(ctx) {
             <div class="ext-main">
               <div class="ext-name">${escapeHtml(m.name)}${on ? '' : ' <span class="pill" style="font-size:9px;height:16px;padding:0 5px">已停用</span>'}</div>
               <div class="ext-desc">${escapeHtml(m.desc)}</div>
-              <div class="ext-meta"><span>v${m.version}</span><span>·</span><span>${escapeHtml(m.category)}</span><span>·</span><span>NovaCode</span></div>
+              <div class="ext-meta"><span>v${m.version}</span><span>·</span><span>${escapeHtml(m.category)}</span><span>·</span><span>Nova ADE</span></div>
             </div>
             <div class="ext-control">
               ${m.modKey
@@ -283,7 +283,7 @@ export function createExtensions(ctx) {
     if (btn) btn.classList.toggle('on', next);
     ctx.bus.emit('modules:changed');
     render();
-    const names = { ai: 'Nova AI 编程助手', snippets: '智能代码片段', smartPair: '智能配对' };
+    const names = { ai: 'Nova ADE 智能体控制台', snippets: '智能代码片段', smartPair: '智能配对' };
     ctx.overlays.toast(`${names[key] || key} 已${next ? '启用' : '停用'}`, 'info', { timeout: 1700, record: false });
   }
 
@@ -329,7 +329,7 @@ export function createExtensions(ctx) {
       const ok = await ctx.overlays.choice({
         title: '移除 VSIX 扩展',
         message: `确定移除扩展「${ex?.displayName || id}」吗？`,
-        detail: '移除后会重新应用主题、快捷键与代码片段；已注册到编辑器的语言高亮将在重启 NovaCode 后完全释放。',
+        detail: '移除后会重新应用主题、快捷键与代码片段；已注册到编辑器的语言高亮将在重启 Nova ADE 后完全释放。',
         icon: 'Trash2',
         tone: 'warning',
         buttons: [{ id: 'ok', label: '移除', kind: 'danger' }, { id: 'cancel', label: '取消', kind: 'secondary' }],

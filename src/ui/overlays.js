@@ -140,7 +140,7 @@ export function createOverlays(ctx) {
           <div class="modal" role="dialog" aria-modal="true" style="${opts.width ? `width:${opts.width}px;max-width:92vw` : ''}">
             <div class="modal-head">
               <span class="modal-icon ${iconTone}">${icon(opts.icon || (tone === 'danger' ? 'AlertTriangle' : tone === 'warning' ? 'AlertTriangle' : 'Info'), 18)}</span>
-              <div class="modal-title">${escapeHtml(opts.title || 'NovaCode')}</div>
+              <div class="modal-title">${escapeHtml(opts.title || 'Nova ADE')}</div>
             </div>
             <div class="modal-body">
               ${opts.message || !opts.html ? `<div class="modal-msg">${escapeHtml(opts.message || '')}</div>` : ''}
@@ -253,7 +253,7 @@ export function createOverlays(ctx) {
 
   async function alert(opts = {}) {
     await openModal({
-      title: opts.title || 'NovaCode',
+      title: opts.title || 'Nova ADE',
       message: opts.message || '',
       detail: opts.detail || '',
       icon: opts.icon || 'Info',

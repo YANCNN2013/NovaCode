@@ -7,8 +7,8 @@ export function createStatusbar(ctx) {
   const el = document.getElementById('statusbar');
   el.innerHTML = `
     <div class="status-left">
-      <button class="status-item" data-status-action="about" data-i18n-title="menu.about" title="关于 NovaCode">
-        <span class="status-brand">${logoSvg(13)} NovaCode</span>
+      <button class="status-item" data-status-action="about" data-i18n-title="menu.about" title="关于 Nova ADE">
+        <span class="status-brand">${logoSvg(13)} Nova ADE</span>
       </button>
       <button class="status-item" data-status-action="branch" title="切换 Git 分支"><span data-role="branch"></span></button>
       <button class="status-item problems-zero" data-status-action="problems" title="查看问题面板（F8 / Shift+F8 跳转）"><span data-role="problems"></span></button>
@@ -19,7 +19,7 @@ export function createStatusbar(ctx) {
       <button class="status-item" data-status-action="settings" data-i18n-title="activity.settings" title="打开设置"><span data-role="indent"></span></button>
       <button class="status-item" data-status-action="eol" title="点击切换行尾序列（LF / CRLF）"><span data-role="eol"></span></button>
       <button class="status-item" data-status-action="language" title="点击切换当前文件的语言模式"><span data-role="language"></span></button>
-      <button class="status-item ai-status" data-status-action="ai" title="切换 Nova AI 助手"><span data-role="ai"></span></button>
+      <button class="status-item ai-status" data-status-action="ai" title="切换 Nova ADE 智能体控制台"><span data-role="ai"></span></button>
       <button class="status-item" data-status-action="notifications" data-i18n-title="status.notifications" title="通知中心"><span data-role="notif"></span></button>
     </div>`;
 
@@ -91,17 +91,18 @@ export function createStatusbar(ctx) {
     const host = $('ai');
     const item = el.querySelector('[data-status-action="ai"]');
     if (ctx.state.modules.ai === false) {
-      host.innerHTML = `${icon('Sparkles', 13)} <span>Nova AI 已停用</span>`;
+      host.innerHTML = `${icon('Bot', 13)} <span>ADE 已停用</span>`;
       item.style.opacity = '.6';
-      item.title = 'Nova AI 模块已停用，可在“扩展”中重新启用';
+      item.title = 'Nova ADE 模块已停用，可在“扩展”中重新启用';
       return;
     }
     item.style.opacity = '';
-    const s = ctx.state.settings;
-    const online = Boolean(s.aiBaseUrl && s.aiApiKey && s.aiModel);
+    const info = ctx.ade?.getProviderInfo?.() || { local: true, configured: false, label: '本地', model: '' };
+    const running = (ctx.ade?.getSessions?.() || []).filter((s) => s.status === 'running' || s.status === 'queued').length;
     const open = Boolean(ctx.ai?.isOpen?.());
-    host.innerHTML = `${icon('Sparkles', 13)} <span>${online ? `Nova AI · ${escapeHtml(s.aiModel)}` : 'Nova AI · 离线模式'}${open ? ' · 已打开' : ''}</span>`;
-    item.title = `${online ? '已配置在线模型：' + s.aiModel : '内置离线规则引擎，可在设置中配置 OpenAI 兼容模型'} · 点击${open ? '关闭' : '打开'} AI 助手`;
+    const label = info.configured ? `${info.local ? '本地' : info.label} · ${info.model}` : '未配置模型';
+    host.innerHTML = `${icon('Bot', 13)} <span>ADE · ${escapeHtml(label)}${running ? ` · 执行中 ${running}` : ''}${open ? ' · 已打开' : ''}</span>`;
+    item.title = `${info.configured ? (info.local ? '本地轻量 LLM：' + info.model : `在线模型：${info.label} · ${info.model}`) : '尚未配置 LLM：点击打开 ADE 控制台并在设置中配置本地或在线模型'} · 点击${open ? '关闭' : '打开'} ADE 控制台`;
   }
 
   function updateNotifications() {
@@ -133,7 +134,7 @@ export function createStatusbar(ctx) {
     else if (act === 'eol') ctx.editor.toggleEol();
     else if (act === 'language') pickLanguage();
     else if (act === 'ai') {
-      if (ctx.state.modules.ai === false) { ctx.overlays.toast('Nova AI 模块已停用，可在“扩展”中重新启用', 'info', { timeout: 2200 }); return; }
+      if (ctx.state.modules.ai === false) { ctx.overlays.toast('Nova ADE 模块已停用，可在“扩展”中重新启用', 'info', { timeout: 2200 }); return; }
       ctx.ai?.toggle?.();
     } else if (act === 'notifications') ctx.overlays.toggleNotificationCenter();
   });
@@ -164,6 +165,7 @@ export function createStatusbar(ctx) {
   ctx.bus.on('scm:status', updateBranch);
   ctx.bus.on('run:state', updateRun);
   ctx.bus.on('ai:state', updateAi);
+  ctx.bus.on('ade:sessions', updateAi);
   ctx.bus.on('notifications:update', updateNotifications);
   ctx.bus.on('notification:center', updateNotifications);
 

@@ -28,7 +28,7 @@ const TABLE = {
   'menu.closeAll': ['关闭所有编辑器', 'Close All Editors', 'すべてのエディターを閉じる'],
   'menu.settings': ['设置', 'Settings', '設定'],
   'menu.configCenter': ['JSON 配置中心…', 'JSON Config Center…', 'JSON 設定センター…'],
-  'menu.exit': ['退出 NovaCode', 'Exit NovaCode', 'NovaCode を終了'],
+  'menu.exit': ['退出 Nova ADE', 'Exit Nova ADE', 'Nova ADE を終了'],
   'menu.undo': ['撤销', 'Undo', '元に戻す'],
   'menu.redo': ['重做', 'Redo', 'やり直し'],
   'menu.cut': ['剪切', 'Cut', '切り取り'],
@@ -55,7 +55,7 @@ const TABLE = {
   'menu.sidebar': ['侧边栏', 'Sidebar', 'サイド バー'],
   'menu.panel': ['面板', 'Panel', 'パネル'],
   'menu.terminalPanel': ['终端', 'Terminal', 'ターミナル'],
-  'menu.aiPanel': ['Nova AI 助手', 'Nova AI Assistant', 'Nova AI アシスタント'],
+  'menu.aiPanel': ['Nova ADE 智能体控制台', 'Nova ADE Mission Console', 'Nova ADE ミッション コンソール'],
   'menu.splitRight': ['向右拆分编辑器', 'Split Editor Right', 'エディターを右に分割'],
   'menu.maximizePanel': ['最大化面板 / 还原', 'Maximize Panel / Restore', 'パネルの最大化 / 復元'],
   'menu.themePrefix': ['主题：', 'Theme: ', 'テーマ: '],
@@ -74,16 +74,17 @@ const TABLE = {
   'menu.showDebugConsole': ['显示调试控制台', 'Show Debug Console', 'デバッグ コンソールを表示'],
   'menu.shortcuts': ['键盘快捷键参考', 'Keyboard Shortcuts Reference', 'キーボード ショートカット一覧'],
   'menu.toggleDevTools': ['切换开发者工具', 'Toggle Developer Tools', '開発者ツールの切り替え'],
-  'menu.about': ['关于 NovaCode', 'About NovaCode', 'NovaCode について'],
+  'menu.about': ['关于 Nova ADE', 'About Nova ADE', 'Nova ADE について'],
 
   // Activity bar
+  'activity.tasks': ['ADE 任务 (Ctrl+Shift+T)', 'ADE Tasks (Ctrl+Shift+T)', 'ADE タスク (Ctrl+Shift+T)'],
   'activity.explorer': ['资源管理器 (Ctrl+Shift+E)', 'Explorer (Ctrl+Shift+E)', 'エクスプローラー (Ctrl+Shift+E)'],
   'activity.search': ['搜索 (Ctrl+Shift+F)', 'Search (Ctrl+Shift+F)', '検索 (Ctrl+Shift+F)'],
   'activity.scm': ['源代码管理 (Ctrl+Shift+G)', 'Source Control (Ctrl+Shift+G)', 'ソース管理 (Ctrl+Shift+G)'],
   'activity.run': ['运行和调试 (Ctrl+Shift+D)', 'Run and Debug (Ctrl+Shift+D)', '実行とデバッグ (Ctrl+Shift+D)'],
   'activity.extensions': ['扩展 (Ctrl+Shift+X)', 'Extensions (Ctrl+Shift+X)', '拡張機能 (Ctrl+Shift+X)'],
   'activity.remote': ['远程开发 (SSH)', 'Remote Development (SSH)', 'リモート開発 (SSH)'],
-  'activity.ai': ['Nova AI 助手 (Ctrl+Shift+A)', 'Nova AI Assistant (Ctrl+Shift+A)', 'Nova AI アシスタント (Ctrl+Shift+A)'],
+  'activity.ai': ['Nova ADE 智能体控制台 (Ctrl+Shift+A)', 'Nova ADE Mission Console (Ctrl+Shift+A)', 'Nova ADE ミッション コンソール (Ctrl+Shift+A)'],
   'activity.settings': ['设置 (Ctrl+,)', 'Settings (Ctrl+,)', '設定 (Ctrl+,)'],
 
   // Views
@@ -104,7 +105,7 @@ const TABLE = {
 
   // Titlebar
   'titlebar.commandCenter': ['搜索文件、运行命令（Ctrl+P / Ctrl+Shift+P）', 'Search files, run commands (Ctrl+P / Ctrl+Shift+P)', 'ファイル検索・コマンド実行 (Ctrl+P / Ctrl+Shift+P)'],
-  'titlebar.brand': ['NovaCode · 点击打开命令面板', 'NovaCode · Click to open command palette', 'NovaCode · クリックでコマンド パレットを開く'],
+  'titlebar.brand': ['Nova ADE · Agentic Development Environment · 点击打开命令面板', 'Nova ADE · Agentic Development Environment · Click to open command palette', 'Nova ADE · エージェンティック開発環境 · クリックでコマンド パレットを開く'],
 
   // Common
   'common.save': ['保存', 'Save', '保存'],
@@ -127,18 +128,18 @@ const TABLE = {
 
   // Settings
   'settings.title': ['设置', 'Settings', '設定'],
-  'settings.desc': ['个性化 NovaCode 的外观、编辑器、语言、保存行为、终端与 AI 助手。所有修改都会立即生效并自动保存为 JSON。', 'Personalize NovaCode appearance, editor, language, saving, terminal and AI assistant. Changes apply instantly and are saved as JSON.', 'NovaCode の外観、エディター、言語、保存、ターミナル、AI アシスタントをカスタマイズします。変更は即時反映され JSON に保存されます。'],
+  'settings.desc': ['个性化 Nova ADE 的外观、编辑器、语言、保存行为、终端与 ADE 智能体模型。所有修改都会立即生效并自动保存为 JSON。', 'Personalize Nova ADE appearance, editor, language, saving, terminal and ADE agent model. Changes apply instantly and are saved as JSON.', 'Nova ADE の外観、エディター、言語、保存、ターミナル、ADE エージェント モデルをカスタマイズします。変更は即時反映され JSON に保存されます。'],
   'settings.appearance': ['外观', 'Appearance', '外観'],
   'settings.editor': ['编辑器', 'Editor', 'エディター'],
   'settings.files': ['文件与保存', 'Files & Saving', 'ファイルと保存'],
   'settings.terminal': ['终端', 'Terminal', 'ターミナル'],
-  'settings.ai': ['Nova AI 助手', 'Nova AI Assistant', 'Nova AI アシスタント'],
+  'settings.ai': ['Nova ADE · 大模型', 'Nova ADE · Model', 'Nova ADE · 大規模モデル'],
   'settings.language': ['界面语言', 'Display Language', '表示言語'],
-  'settings.languageDesc': ['切换 NovaCode 界面语言；也可以在 config/locales.json 中自定义语言与翻译覆盖。', 'Switch the NovaCode UI language; you can also define custom locales and overrides in config/locales.json.', 'NovaCode の表示言語を切り替えます。config/locales.json でカスタム言語や翻訳の上書きも可能です。'],
+  'settings.languageDesc': ['切换 Nova ADE 界面语言；也可以在 config/locales.json 中自定义语言与翻译覆盖。', 'Switch the Nova ADE UI language; you can also define custom locales and overrides in config/locales.json.', 'Nova ADE の表示言語を切り替えます。config/locales.json でカスタム言語や翻訳の上書きも可能です。'],
   'settings.configCenter': ['JSON 配置中心', 'JSON Config Center', 'JSON 設定センター'],
   'settings.configCenterDesc': ['在 JSON 中自定义主题、快捷键、代码片段、语言与远程主机，并导出/导入备份或在多设备间同步。', 'Customize themes, keybindings, snippets, languages and remote hosts in JSON; export/import backups or sync across devices.', 'テーマ、キーバインド、スニペット、言語、リモート ホストを JSON でカスタマイズし、バックアップの入出力や複数端末間の同期ができます。'],
   'settings.configCenterBtn': ['打开 JSON 配置中心', 'Open JSON Config Center', 'JSON 設定センターを開く'],
-  'settings.about': ['关于 NovaCode', 'About NovaCode', 'NovaCode について'],
+  'settings.about': ['关于 Nova ADE', 'About Nova ADE', 'Nova ADE について'],
   'settings.compact': ['紧凑模式', 'Compact Mode', 'コンパクト モード'],
   'settings.accent': ['强调色', 'Accent Color', 'アクセント カラー'],
   'settings.zoom': ['界面缩放', 'UI Zoom', 'UI ズーム'],
@@ -208,10 +209,13 @@ const TABLE = {
   'ext.vsixDesc': ['支持安装 .vsix 扩展包中的声明式能力：语言注册与语法高亮、代码片段、主题、快捷键、命令清单与配置项；纯 Node 扩展宿主（任意 API 调用）不在兼容范围内。', 'Supports declarative features from .vsix packages: language registration & syntax highlighting, snippets, themes, keybindings, command manifests and settings. Arbitrary Node extension-host APIs are outside the compatibility scope.', '.vsix の宣言的な機能（言語登録と構文ハイライト、スニペット、テーマ、キーバインド、コマンド一覧、設定項目）に対応します。任意の Node 拡張ホスト API は対象外です。'],
 
   // Welcome
-  'welcome.title': ['NovaCode', 'NovaCode', 'NovaCode'],
-  'welcome.eyebrow': ['NovaCode Studio · 桌面 IDE', 'NovaCode Studio · Desktop IDE', 'NovaCode Studio · デスクトップ IDE'],
-  'welcome.titleLead': ['专注代码，', 'Focus on code,', 'コードに集中、'],
-  'welcome.titleAccent': ['其余交给 NovaCode', 'leave the rest to NovaCode', 'あとは NovaCode に'],
+  'welcome.title': ['Nova ADE', 'Nova ADE', 'Nova ADE'],
+  'welcome.eyebrow': ['Nova ADE · 智能体开发环境', 'Nova ADE · Agentic Development Environment', 'Nova ADE · エージェンティック開発環境'],
+  'welcome.titleLead': ['把目标交给 ADE，', 'Give ADE a goal,', '目標を ADE に、'],
+  'welcome.titleAccent': ['规划、编码、验证、回滚', 'plan, code, verify, roll back', '計画・実装・検証・ロールバック'],
+  'welcome.newTask': ['新建 ADE 任务', 'New ADE Mission', '新しい ADE タスク'],
+  'welcome.sc.ade': ['打开 ADE 控制台', 'Open ADE Console', 'ADE コンソールを開く'],
+  'welcome.sc.tasks': ['切换 ADE 任务', 'Toggle ADE Tasks', 'ADE タスクの切り替え'],
   'welcome.quickStartHint': ['点击即可体验', 'Click to try', 'クリックして体験'],
   'welcome.remoteBtn': ['连接远程主机', 'Connect Remote Host', 'リモート ホストに接続'],
   'welcome.feat.palette.t': ['命令面板', 'Command Palette', 'コマンド パレット'],
@@ -220,17 +224,17 @@ const TABLE = {
   'welcome.feat.debug.d': ['断点、调用栈、变量监视与单步执行', 'Breakpoints, call stack, watch & stepping', 'ブレークポイント、コール スタック、変数監視、ステップ実行'],
   'welcome.feat.git.t': ['Git 工作流', 'Git Workflow', 'Git ワークフロー'],
   'welcome.feat.git.d': ['差异对比、暂存、提交历史与分支管理', 'Diffs, staging, commit history & branches', '差分、ステージング、コミット履歴、ブランチ管理'],
-  'welcome.feat.ai.t': ['Nova AI 助手', 'Nova AI Assistant', 'Nova AI アシスタント'],
-  'welcome.feat.ai.d': ['离线代码解读、审查、测试生成，可接在线模型', 'Offline code explanation, review & tests, plus online models', 'オフラインでのコード解説・レビュー・テスト生成、オンライン モデル対応'],
+  'welcome.feat.ai.t': ['Nova ADE 任务控制台', 'Nova ADE Mission Console', 'Nova ADE ミッション コンソール'],
+  'welcome.feat.ai.d': ['自主规划、修改文件、运行验证、Diff 与一键回滚', 'Autonomous planning, edits, verification, diffs & rollback', '自律計画、ファイル編集、検証、差分、ロールバック'],
   'welcome.sc.open': ['快速打开文件', 'Quick Open File', 'クイック オープン'],
   'welcome.sc.term': ['切换集成终端', 'Toggle Integrated Terminal', '統合ターミナルの切り替え'],
   'welcome.sc.split': ['拆分编辑器', 'Split Editor', 'エディターの分割'],
   'welcome.sc.debug': ['调试 / 继续', 'Debug / Continue', 'デバッグ / 続行'],
-  'welcome.foot': ['提示：把文件夹直接拖进窗口即可打开；在编辑器行号左侧点击可设置断点，按 F1 查看全部命令。', 'Tip: drag a folder into the window to open it; click the gutter to set breakpoints; press F1 for all commands.', 'ヒント: フォルダーをウィンドウにドラッグして開けます。行番号横のクリックでブレークポイント、F1 で全コマンドを表示。'],
+  'welcome.foot': ['提示：在右侧 Nova ADE 控制台输入任务目标，智能体会先规划再动手修改；每次文件修改自动保存快照，可查看 Diff 并一键回滚。', 'Tip: describe a goal in the Nova ADE console — the agent plans, edits files, runs verification, saves snapshots and lets you diff or roll back.', 'ヒント: 右側の Nova ADE コンソールで目標を入力すると、エージェントが計画・編集・検証し、スナップショットから差分確認やロールバックができます。'],
   'welcome.recentEmpty': ['还没有最近项目，打开一个文件夹或先体验内置示例项目', 'No recent projects yet — open a folder or try the built-in demo.'],
   'welcome.recentRemove': ['从最近列表中移除', 'Remove from recent list', '最近の項目から削除'],
   'welcome.noRemote': ['远程开发', 'Remote', 'リモート'],
-  'welcome.subtitle': ['为现代开发打造的全能桌面 IDE：Monaco 编辑器、真实终端、断点调试、Git、AI 助手，以及可自定义的 JSON 配置体系。', 'A full-featured desktop IDE for modern development: Monaco editor, real terminal, breakpoint debugging, Git, AI assistant and a JSON-based customization system.', 'モダン開発のためのフル機能デスクトップ IDE。Monaco エディター、本物のターミナル、ブレークポイント デバッグ、Git、AI アシスタント、JSON ベースのカスタマイズ。'],
+  'welcome.subtitle': ['Agentic Development Environment：描述任务目标，ADE 自主规划步骤、调用工具读写工作区、执行命令验证，并展示时间线、Diff 与快照回滚；支持本地轻量 LLM 与在线 API，保留完整编辑器、终端、Git、调试与 VSIX 扩展作为检查界面。', 'Agentic Development Environment: describe a goal and ADE plans, edits workspace files through tools, runs verification, and shows a timeline, diffs and snapshot rollback. Local lightweight LLMs and online APIs are supported, with full editor, terminal, Git, debugger and VSIX extensions as inspection tools.', 'Agentic Development Environment：目標を入力すると ADE が計画し、ツールでファイルを編集・検証し、タイムライン、差分、スナップショット ロールバックを提供します。ローカル軽量 LLM とオンライン API に対応し、エディター、ターミナル、Git、デバッガー、VSIX 拡張も備えます。'],
   'welcome.openFolder': ['打开文件夹', 'Open Folder', 'フォルダーを開く'],
   'welcome.openDemo': ['打开示例项目', 'Open Demo Project', 'デモプロジェクトを開く'],
   'welcome.newFile': ['新建文件', 'New File', '新規ファイル'],
@@ -272,7 +276,7 @@ const TABLE = {
   'cmd.app.exportConfig': ['导出配置备份…', 'Export Config Backup…', '設定バックアップをエクスポート…'],
   'cmd.app.importConfig': ['导入配置备份…', 'Import Config Backup…', '設定バックアップをインポート…'],
   'cmd.app.configLanguage': ['切换界面语言…', 'Change Display Language…', '表示言語を切り替え…'],
-  'cmd.ai.toggle': ['切换 Nova AI 助手', 'Toggle Nova AI Assistant', 'Nova AI アシスタントの切り替え'],
+  'cmd.ai.toggle': ['切换 Nova ADE 智能体控制台', 'Toggle Nova ADE Mission Console', 'Nova ADE ミッション コンソールの切り替え'],
   'cmd.theme.pick': ['切换颜色主题…', 'Color Theme…', 'カラー テーマ…'],
   'cmd.remote.focus': ['远程开发：管理 SSH 主机', 'Remote: Manage SSH Hosts', 'リモート: SSH ホストを管理'],
   'cmd.extensions.installVsix': ['扩展：安装 VSIX 扩展包…', 'Extensions: Install VSIX…', '拡張機能: VSIX をインストール…'],
@@ -280,7 +284,7 @@ const TABLE = {
   'cmd.run.runFile': ['运行当前文件', 'Run Current File', '現在のファイルを実行'],
   'cmd.run.stop': ['停止运行 / 调试', 'Stop', '停止'],
   'cmd.help.shortcuts': ['键盘快捷键参考', 'Keyboard Shortcuts Reference', 'キーボード ショートカット一覧'],
-  'cmd.help.about': ['关于 NovaCode', 'About NovaCode', 'NovaCode について']
+  'cmd.help.about': ['关于 Nova ADE', 'About Nova ADE', 'Nova ADE について']
 };
 
 let currentLocale = 'zh-CN';

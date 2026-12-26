@@ -524,7 +524,7 @@ export function createScm(ctx) {
     const ok = await ctx.overlays.choice({
       title: '删除分支',
       message: `确定删除本地分支「${name}」吗？`,
-      detail: '如果该分支尚未完全合并，NovaCode 会再次询问是否强制删除（git branch -D）。',
+      detail: '如果该分支尚未完全合并，Nova ADE 会再次询问是否强制删除（git branch -D）。',
       icon: 'Trash2',
       tone: 'warning',
       buttons: [{ id: 'ok', label: '删除分支', kind: 'danger' }, { id: 'cancel', label: '取消', kind: 'secondary' }],

@@ -123,7 +123,7 @@ export function createEditor(ctx) {
   }
 
   function getTabLabel(tab) {
-    if (tab.type === 'settings') return { name: '设置', title: 'NovaCode 设置', iconHtml: icon('Settings', 14, 'tab-settings-icon') };
+    if (tab.type === 'settings') return { name: '设置', title: 'Nova ADE 设置', iconHtml: icon('Settings', 14, 'tab-settings-icon') };
     if (tab.type === 'diff') {
       const info = diffTabs.get(tab.key);
       const base = info ? basename(info.relPath) : 'Diff';
@@ -335,7 +335,7 @@ export function createEditor(ctx) {
     if (!tab) { ed.breadcrumbs.innerHTML = ''; return; }
     const sep = `<span class="breadcrumb-sep">${icon('ChevronRight', 12)}</span>`;
     if (tab.type === 'settings') {
-      ed.breadcrumbs.innerHTML = `<span class="breadcrumb-item">NovaCode</span>${sep}<span class="breadcrumb-item">${icon('Settings', 12)} 设置</span><span class="bc-meta">用户设置 · settings.json</span>`;
+      ed.breadcrumbs.innerHTML = `<span class="breadcrumb-item">Nova ADE</span>${sep}<span class="breadcrumb-item">${icon('Settings', 12)} 设置</span><span class="bc-meta">用户设置 · settings.json</span>`;
       return;
     }
     if (tab.type === 'diff') {
@@ -503,11 +503,13 @@ export function createEditor(ctx) {
       const mod = monaco.editor.createModel(info.modified, info.language, monaco.Uri.parse(`nova-diff://modified/${encodeURIComponent(tab.key)}/${stamp}`));
       ed.diffOrigModel = orig;
       ed.diffModModel = mod;
-      const badge = info.commit
+      const badge = info.agent
+        ? `<span class="diff-badge staged">ADE 变更</span>`
+        : info.commit
         ? `<span class="diff-badge commit">提交 ${escapeHtml(String(info.commit).slice(0, 7))}</span>`
         : `<span class="diff-badge ${info.staged ? 'staged' : ''}">${info.staged ? '已暂存' : '工作区'}</span>`;
       const statusBadge = info.fileStatus ? `<span class="diff-status-badge" title="该文件在此提交中的变更类型">${escapeHtml(info.fileStatus)}</span>` : '';
-      const sideNote = info.commit ? '左侧为父提交版本 · 右侧为该提交中的版本' : '左侧为改动前 · 右侧为改动后';
+      const sideNote = info.agent ? '左侧为任务开始前 · 右侧为智能体修改后' : (info.commit ? '左侧为父提交版本 · 右侧为该提交中的版本' : '左侧为改动前 · 右侧为改动后');
       ed.diffBanner.innerHTML = `${badge}${statusBadge}<strong>${escapeHtml(info.relPath)}</strong><span>${icon('ArrowLeft', 12)} ${sideNote} ${icon('ArrowRight', 12)}</span><span style="margin-left:auto" class="muted">只读对比视图</span>`;
       de.setModel({ original: orig, modified: mod });
       requestAnimationFrame(() => { try { de.layout(); } catch (_) { /* noop */ } });
@@ -551,7 +553,7 @@ export function createEditor(ctx) {
   function updateWindowTitle() {
     const g = currentGroup();
     const tab = g && g.active ? g.tabs.find((t) => t.key === g.active) : null;
-    let name = 'NovaCode';
+    let name = 'Nova ADE';
     let dirty = false;
     if (tab) {
       const info = getTabLabel(tab);
@@ -560,7 +562,7 @@ export function createEditor(ctx) {
     } else if (ctx.state.workspace) {
       name = ctx.state.workspace.name;
     }
-    document.title = `${dirty ? '● ' : ''}${name} — NovaCode`;
+    document.title = `${dirty ? '● ' : ''}${name} — Nova ADE`;
   }
 
   function activateTab(gid, key, opts = {}) {
@@ -912,6 +914,28 @@ export function createEditor(ctx) {
       if (other) { gid = other.id; g = other; }
     }
     if (!g.tabs.some((t) => t.key === key)) {
+      insertTab(gid, { key, type: 'diff', preview: false }, { replacePreview: true });
+    }
+    saveViewState(gid);
+    g.active = key;
+    ctx.state.activeGroupId = gid;
+    updateGroupView(gid);
+    for (const [id, e] of editors) e.dom.classList.toggle('focused-group', id === gid);
+    notifyActive();
+  }
+
+  function openRawDiff({ relPath, original = '', modified = '', taskTitle = '' } = {}) {
+    const key = `diff://ade/${relPath || 'change'}`;
+    diffTabs.set(key, {
+      key, relPath: relPath || 'change', staged: false, commit: null, oldPath: null,
+      commitSubject: taskTitle || '', fileStatus: '', agent: true,
+      language: detectLanguage(relPath || 'change'),
+      original, modified
+    });
+    let gid = currentGroup().id;
+    let g = getGroup(gid);
+    const existingTab = g.tabs.find((t) => t.key === key);
+    if (!existingTab) {
       insertTab(gid, { key, type: 'diff', preview: false }, { replacePreview: true });
     }
     saveViewState(gid);
@@ -1661,6 +1685,7 @@ export function createEditor(ctx) {
     monaco,
     openFile,
     openDiff,
+    openRawDiff,
     openUntitled,
     openSettings,
     revealLocation,

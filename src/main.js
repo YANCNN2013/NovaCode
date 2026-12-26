@@ -3,6 +3,7 @@ import './styles/layout.css';
 import './styles/editor.css';
 import './styles/views.css';
 import './styles/config-center.css';
+import './styles/ade.css';
 import '@xterm/xterm/css/xterm.css';
 
 import { createBus } from './core/utils.js';
@@ -31,7 +32,8 @@ import { createActivityBar } from './ui/activitybar.js';
 import { createTitlebar } from './ui/titlebar.js';
 import { createStatusbar } from './ui/statusbar.js';
 import { createPanel } from './panel/panel.js';
-import { createAI } from './ai/ai.js';
+import { createADE } from './ade/ade.js';
+import { createAdeTasksView } from './views/ade-tasks.js';
 
 const LOCAL_DEFAULTS = {
   theme: 'nova-dark',
@@ -57,6 +59,19 @@ const LOCAL_DEFAULTS = {
   aiBaseUrl: '',
   aiApiKey: '',
   aiModel: '',
+  aiProvider: 'local',
+  aiTemperature: 0.3,
+  aiMaxTokens: 2048,
+  llmLocalEngine: 'auto',
+  llmLocalUrl: '',
+  llmLocalModel: '',
+  llmLocalModelPath: '',
+  llmLocalServerPath: '',
+  llmLocalPort: 11435,
+  llmLocalContext: 4096,
+  llmLocalGpuLayers: 0,
+  llmLocalAutoStart: true,
+  adeMaxSteps: 12,
   zoomFactor: 1
 };
 
@@ -93,7 +108,7 @@ function normalizeSettings(raw) {
 async function boot() {
   const api = window.nova;
   if (!api) {
-    document.getElementById('editor-groups').innerHTML = '<div style="padding:32px;color:#e5e7eb;font-family:sans-serif">NovaCode 需要在 Electron 桌面环境中运行（未检测到 window.nova 预加载接口）。</div>';
+    document.getElementById('editor-groups').innerHTML = '<div style="padding:32px;color:#e5e7eb;font-family:sans-serif">Nova ADE 需要在 Electron 桌面环境中运行（未检测到 window.nova 预加载接口）。</div>';
     return;
   }
 
@@ -154,6 +169,7 @@ async function boot() {
   ctx.extensions = createExtensions(ctx);
   ctx.extensionsView = ctx.extensions;
   ctx.remoteView = createRemoteView(ctx);
+  ctx.adeTasks = createAdeTasksView(ctx);
   ctx.editor = createEditor(ctx);
   ctx.panel = createPanel(ctx);
 
@@ -324,6 +340,7 @@ async function boot() {
   };
 
   /* ----------------------------- Sidebar registration ----------------------------- */
+  ctx.sidebar.register('tasks', { rootEl: ctx.adeTasks.rootEl, onShow: () => { try { ctx.adeTasks.render?.(); } catch (_) { /* noop */ } } });
   ctx.sidebar.register('explorer', { rootEl: ctx.explorer.rootEl });
   ctx.sidebar.register('search', { rootEl: ctx.search.rootEl, onShow: () => { try { ctx.search.focus(); } catch (_) { /* noop */ } } });
   ctx.sidebar.register('scm', { rootEl: ctx.scm.rootEl, onShow: () => { try { ctx.scm.scheduleRefresh?.(); } catch (_) { /* noop */ } } });
@@ -337,13 +354,14 @@ async function boot() {
   ctx.welcome.refreshVisible();
 
   ctx.panel.init();
-  ctx.ai = createAI(ctx);
+  ctx.ai = createADE(ctx);
+  ctx.ade = ctx.ai;
   ctx.commands = createCommands(ctx);
 
   ctx.titlebar = createTitlebar(ctx);
   ctx.activitybar = createActivityBar(ctx);
   ctx.statusbar = createStatusbar(ctx);
-  ctx.sidebar.show('explorer');
+  ctx.sidebar.show('tasks');
 
   // Load JSON configs (settings/themes/keybindings/snippets/locales/remote + VSIX extensions) and apply.
   try { await ctx.reloadAllConfig(); } catch (err) { console.warn('[boot] config load failed:', err); }
@@ -396,7 +414,7 @@ async function boot() {
         const choice = await ctx.overlays.choice({
           title: '有未保存的更改',
           message: `以下文件有未保存的更改：${names}${more}`,
-          detail: '关闭 NovaCode 前是否保存这些更改？',
+          detail: '关闭 Nova ADE 前是否保存这些更改？',
           icon: 'AlertTriangle',
           tone: 'warning',
           buttons: [
@@ -442,7 +460,7 @@ boot().catch((err) => {
     const root = document.getElementById('editor-groups');
     if (root) {
       root.innerHTML = `<div style="padding:40px;color:#e5e7eb;font-family:sans-serif;line-height:1.8">
-        <h2 style="margin:0 0 8px">NovaCode 启动失败</h2>
+        <h2 style="margin:0 0 8px">Nova ADE 启动失败</h2>
         <div style="color:#f87171">${String(err && err.stack || err).replace(/</g, '&lt;')}</div>
       </div>`;
     }

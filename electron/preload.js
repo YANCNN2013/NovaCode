@@ -139,7 +139,48 @@ const api = {
     reset: () => ipcRenderer.invoke('settings:reset')
   },
   ai: {
-    chat: (payload) => ipcRenderer.invoke('ai:chat', payload)
+    chat: (payload) => ipcRenderer.invoke('ai:chat', payload),
+    providers: () => ipcRenderer.invoke('ai:providers'),
+    listModels: (overrides) => ipcRenderer.invoke('ai:listModels', overrides),
+    test: (overrides) => ipcRenderer.invoke('ai:test', overrides),
+    onDelta: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('ai:stream', listener);
+      return () => ipcRenderer.removeListener('ai:stream', listener);
+    }
+  },
+  llm: {
+    status: () => ipcRenderer.invoke('llm:status'),
+    catalog: () => ipcRenderer.invoke('llm:catalog'),
+    start: (overrides) => ipcRenderer.invoke('llm:start', overrides),
+    stop: () => ipcRenderer.invoke('llm:stop'),
+    download: (id) => ipcRenderer.invoke('llm:download', id),
+    pull: (model) => ipcRenderer.invoke('llm:pull', model),
+    onEvent: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('llm:event', listener);
+      return () => ipcRenderer.removeListener('llm:event', listener);
+    }
+  },
+  ade: {
+    list: () => ipcRenderer.invoke('ade:list'),
+    get: (id) => ipcRenderer.invoke('ade:get', id),
+    start: (payload) => ipcRenderer.invoke('ade:start', payload),
+    cancel: (id) => ipcRenderer.invoke('ade:cancel', id),
+    rollback: (id) => ipcRenderer.invoke('ade:rollback', id),
+    remove: (id) => ipcRenderer.invoke('ade:delete', id),
+    diff: (id, relPath) => ipcRenderer.invoke('ade:diff', { id, relPath }),
+    permissionResponse: (requestId, approved) => ipcRenderer.invoke('ade:permissionResponse', { requestId, approved }),
+    onEvent: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('ade:event', listener);
+      return () => ipcRenderer.removeListener('ade:event', listener);
+    },
+    onPermission: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('ade:permission', listener);
+      return () => ipcRenderer.removeListener('ade:permission', listener);
+    }
   },
   app: {
     getInfo: () => ipcRenderer.invoke('app:getInfo'),

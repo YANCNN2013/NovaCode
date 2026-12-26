@@ -237,7 +237,7 @@ export function applyExtensions(installed, ctx) {
           category: c.category || extName,
           icon: 'Puzzle',
           run: () => {
-            ctx.overlays?.toast?.(`扩展 ${extName} 声明的命令「${c.title || c.command}」：NovaCode 以声明式方式兼容 VSIX，不执行扩展宿主 Node 代码。`, 'info', { timeout: 3200 });
+            ctx.overlays?.toast?.(`扩展 ${extName} 声明的命令「${c.title || c.command}」：Nova ADE 以声明式方式兼容 VSIX，不执行扩展宿主 Node 代码。`, 'info', { timeout: 3200 });
           }
         });
       }

@@ -1,10 +1,10 @@
 {
-  "name": "novacode-ide",
-  "productName": "NovaCode",
-  "version": "1.1.0",
-  "description": "NovaCode 1.1 — 基于 Electron、Monaco Editor 与 xterm.js 的全功能桌面 IDE，支持 JSON 配置中心、VS Code 扩展（VSIX）、SSH 远程开发与多语言界面",
+  "name": "nova-ade",
+  "productName": "Nova ADE",
+  "version": "2.0.0",
+  "description": "Nova ADE 2.0 — Agentic Development Environment（智能体开发环境）：以任务与自主智能体为核心，自主规划、调用工具读写工作区、执行命令验证、时间线 Diff 与检查点回滚；支持本地轻量 LLM 与在线 API，并保留完整编辑器、终端、Git、调试、SSH 与 VS Code VSIX 扩展兼容",
   "main": "electron/main.js",
-  "author": "NovaCode Team",
+  "author": "Nova ADE Team",
   "license": "MIT",
   "private": true,
   "scripts": {
@@ -14,8 +14,8 @@
     "rebuild": "electron-rebuild -f -w node-pty",
     "postinstall": "node scripts/postinstall.cjs",
     "dist:linux": "npm run build && electron-builder --linux AppImage tar.gz",
-    "dist:win": "npm run build && electron-builder --win nsis portable",
-    "pack:win": "npm run build && electron-packager . NovaCode --platform=win32 --arch=x64 --out=release --overwrite --asar --prune=true --ignore=^/src --ignore=^/demo-workspace --ignore=^/release --ignore=^/scripts",
+    "dist:win": "npm run build && node --use-system-ca node_modules/electron-builder/cli.js --win nsis portable",
+    "pack:win": "npm run build && electron-packager . \"Nova ADE\" --platform=win32 --arch=x64 --out=release --overwrite --asar --prune=true --ignore=^/src --ignore=^/demo-workspace --ignore=^/release --ignore=^/scripts",
     "pack:dir": "npm run build && electron-builder --dir",
     "smoke": "node scripts/smoke-test.mjs"
   },
@@ -42,11 +42,14 @@
     "wait-on": "^9.0.1"
   },
   "build": {
-    "appId": "com.novacode.ide",
-    "productName": "NovaCode",
+    "appId": "com.novacode.ade",
+    "productName": "Nova ADE",
     "directories": {
       "output": "release",
       "buildResources": "build"
+    },
+    "electronDownload": {
+      "mirror": "https://npmmirror.com/mirrors/electron/"
     },
     "files": [
       "dist/**/*",
@@ -73,7 +76,7 @@
       ],
       "category": "Development",
       "icon": "build/icon.png",
-      "executableName": "novacode"
+      "executableName": "nova-ade"
     },
     "win": {
       "target": [
@@ -87,10 +90,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "NovaCode"
+      "shortcutName": "Nova ADE",
+      "artifactName": "NovaADE-${version}-setup.${ext}"
     },
     "portable": {
-      "artifactName": "NovaCode-${version}-portable.exe"
+      "artifactName": "NovaADE-${version}-portable.exe"
     }
   }
 }

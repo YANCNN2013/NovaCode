@@ -2,6 +2,7 @@ import { icon } from '../core/icons.js';
 import { t, applyI18nDom } from '../core/i18n.js';
 
 const TOP_ITEMS = [
+  { id: 'tasks', icon: 'Bot', titleKey: 'activity.tasks', title: 'ADE 任务' },
   { id: 'explorer', icon: 'Files', titleKey: 'activity.explorer', title: '资源管理器 (Ctrl+Shift+E)' },
   { id: 'search', icon: 'Search', titleKey: 'activity.search', title: '搜索 (Ctrl+Shift+F)' },
   { id: 'scm', icon: 'GitBranch', titleKey: 'activity.scm', title: '源代码管理 (Ctrl+Shift+G)' },
@@ -17,7 +18,7 @@ export function createActivityBar(ctx) {
       ${TOP_ITEMS.map((it) => `<button class="activity-item" data-view="${it.id}" title="${it.title}" aria-label="${it.title}">${icon(it.icon, 21)}</button>`).join('')}
     </div>
     <div class="activity-bottom">
-      <button class="activity-item" data-ai-toggle data-i18n-title="activity.ai" data-i18n-aria="activity.ai" title="Nova AI 助手 (Ctrl+Shift+A)" aria-label="Nova AI 助手">${icon('Sparkles', 21)}<span class="ai-dot"></span></button>
+      <button class="activity-item activity-ai-btn" data-ai-toggle data-i18n-title="activity.ai" data-i18n-aria="activity.ai" title="Nova ADE 智能体控制台 (Ctrl+Shift+A)" aria-label="Nova ADE 智能体控制台">${icon('Bot', 21)}<span class="ai-dot"></span></button>
       <div class="activity-spacer"></div>
       <button class="activity-item" data-act="settings" data-i18n-title="activity.settings" data-i18n-aria="activity.settings" title="设置 (Ctrl+,)" aria-label="设置">${icon('Settings', 21)}</button>
     </div>`;
@@ -72,6 +73,10 @@ export function createActivityBar(ctx) {
   });
   ctx.bus.on('run:state', (rs) => {
     setBadge('run', rs && rs.debugActive ? (rs.debugPaused ? '!' : 1) : 0);
+  });
+  ctx.bus.on('ade:sessions', (list) => {
+    const running = Array.isArray(list) ? list.filter((s) => s.status === 'running' || s.status === 'queued').length : 0;
+    setBadge('tasks', running);
   });
 
   refreshLocale();

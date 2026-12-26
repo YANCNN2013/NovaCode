@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * NovaCode headless smoke test.
+ * Nova ADE headless smoke test.
  *
  * Launches the real Electron app against an isolated user-data directory, drives it
  * through the Chrome DevTools Protocol and verifies the core end-to-end workflows:
- * welcome → demo workspace → editor → AI offline reply → quick open → workspace search
- * → run current file → breakpoint debugging (pause / step / evaluate / clean exit).
+ * welcome → demo workspace → editor → LLM config → ADE autonomous mission (plan, tools,
+ * edits, command, diff, snapshot rollback, cancel) → quick open → workspace search
+ * → run current file → breakpoint debugging → PTY terminal → JSON config center →
+ * locales → VSIX extensions → Git UI.
  *
  * Usage: npm run smoke        (Linux without DISPLAY needs xvfb-run, installed by default on CI images)
  */
@@ -17,6 +19,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import WebSocket from 'ws';
 import zlib from 'node:zlib';
+import http from 'node:http';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,6 +30,94 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'novacode-smoke-'));
 const USER_DATA = path.join(TMP, 'userdata');
 const DEMO_DIR = path.join(TMP, 'NovaCode-Demo');
 const LOG_FILE = path.join(TMP, 'app.log');
+const MOCK_PORT = Number(process.env.NOVACODE_MOCK_LLM_PORT || 19433);
+const MOCK_BASE = `http://127.0.0.1:${MOCK_PORT}/v1`;
+let mockServer = null;
+const mockLlmRequests = [];
+
+/* Minimal OpenAI-compatible mock server used to drive the real ADE agent loop deterministically. */
+function startMockLLM() {
+  return new Promise((resolve, reject) => {
+    mockServer = http.createServer((req, res) => {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        let body = null;
+        try { body = raw ? JSON.parse(raw) : null; } catch (_) { body = null; }
+        const sendJson = (obj, code = 200) => {
+          res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+          res.end(JSON.stringify(obj));
+        };
+        if (req.method === 'GET' && req.url.startsWith('/v1/models')) {
+          return sendJson({ object: 'list', data: [{ id: 'mock-ade', object: 'model', owned_by: 'nova-ade-smoke' }] });
+        }
+        if (req.method === 'POST' && req.url.startsWith('/v1/chat/completions')) {
+          const messages = Array.isArray(body?.messages) ? body.messages : [];
+          const firstUser = String(messages.find((m) => m.role === 'user')?.content || '');
+          const assistantCount = messages.filter((m) => m.role === 'assistant').length;
+          mockLlmRequests.push({ prompt: firstUser.slice(0, 120), assistantCount });
+          const reply = (content, delayMs = 0) => {
+            const finish = () => sendJson({
+              id: `chatcmpl-mock-${mockLlmRequests.length}`,
+              object: 'chat.completion',
+              created: Math.floor(Date.now() / 1000),
+              model: 'mock-ade',
+              choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
+              usage: { prompt_tokens: 64, completion_tokens: 48, total_tokens: 112 }
+            });
+            if (delayMs > 0) setTimeout(finish, delayMs); else finish();
+          };
+          if (firstUser.includes('SLOW_TASK')) {
+            return reply(JSON.stringify({ thought: '慢速思考', final: '慢速任务已完成' }), 2600);
+          }
+          const script = [
+            {
+              plan: ['读取 hello.txt', '修改问候语', '创建说明文件', '运行命令验证', '汇报结果'],
+              thought: '先读取 hello.txt 确认内容',
+              progress: 0,
+              tool: 'read_file',
+              arguments: { path: 'hello.txt' }
+            },
+            {
+              thought: '把 hello 替换为 hello ADE',
+              progress: 1,
+              tool: 'replace_in_file',
+              arguments: { path: 'hello.txt', search: 'hello', replace: 'hello ADE' }
+            },
+            {
+              thought: '创建说明文件 ade-note.txt',
+              progress: 2,
+              tool: 'write_file',
+              arguments: { path: 'ade-note.txt', content: 'created by Nova ADE' + String.fromCharCode(10) }
+            },
+            {
+              thought: '运行 node -v 验证命令执行通道',
+              progress: 3,
+              tool: 'run_command',
+              arguments: { command: 'node -v' }
+            },
+            {
+              thought: '所有步骤已完成，输出最终汇报',
+              progress: 5,
+              final: ['## 任务完成', '', '- 已将 `hello.txt` 中的 `hello` 修改为 `hello ADE`', '- 新建了 `ade-note.txt`', '- 已运行 `node -v` 验证命令执行环境', '', '```text', 'hello ADE', '```'].join(String.fromCharCode(10))
+            }
+          ];
+          const step = script[assistantCount] || { thought: '收尾', progress: 5, final: '## 任务完成' + String.fromCharCode(10, 10) + '补充汇报。' };
+          return reply(JSON.stringify(step));
+        }
+        sendJson({ error: { message: `mock: unsupported ${req.method} ${req.url}` } }, 404);
+      });
+    });
+    mockServer.on('error', reject);
+    mockServer.listen(MOCK_PORT, '127.0.0.1', () => resolve());
+  });
+}
+
+function stopMockLLM() {
+  try { mockServer?.close(); } catch (_) { /* noop */ }
+  mockServer = null;
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
@@ -252,22 +343,126 @@ async function run() {
   })()`);
   record('Monaco 打开并加载 src/app.js', editorInfo.lines >= 100, `${editorInfo.lines} 行`);
 
-  // 4. AI offline reply with current-file context
-  const ai = await evaluate(`(async () => {
-    const c = window.__NOVA__.ctx;
-    if (!c.ai.isOpen()) c.ai.toggle(true);
-    await new Promise(r => setTimeout(r, 400));
-    const newBtn = document.querySelector('[data-ai-act="new"]');
-    if (newBtn) newBtn.click();
-    await new Promise(r => setTimeout(r, 350));
-    const sug = document.querySelector('[data-ai-suggest="explain"]') || document.querySelector('.ai-suggestion');
-    if (!sug) return { ok: false, reply: 'no suggestion button' };
-    sug.click();
-    await new Promise(r => setTimeout(r, 2400));
-    const bubbles = [...document.querySelectorAll('.ai-bubble')].map(e => e.innerText);
-    return { ok: bubbles.some(t => t.includes('代码概览')), reply: (bubbles[bubbles.length - 1] || '').slice(0, 60) };
-  })()`);
-  record('Nova AI 离线解释当前文件', ai.ok, ai.reply.replace(/\s+/g, ' '));
+  // 4. Nova ADE: real LLM provider config + autonomous agent loop (plan → tools → edits → command → report) + diff + rollback + cancel
+  const ADE_DIR = path.join(TMP, 'ADE-Workspace');
+  fs.mkdirSync(ADE_DIR, { recursive: true });
+  fs.writeFileSync(path.join(ADE_DIR, 'hello.txt'), 'hello\n', 'utf8');
+  let ade = null;
+  try {
+    ade = await evaluate(`(async () => {
+      const c = window.__NOVA__.ctx;
+      const api = window.nova;
+      const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+      const adeDir = ${JSON.stringify(ADE_DIR)};
+      const demoWs = ${JSON.stringify(wsPath)};
+      await c.updateSettings({
+        aiProvider: 'openai',
+        aiBaseUrl: ${JSON.stringify(MOCK_BASE)},
+        aiApiKey: 'sk-smoke-test',
+        aiModel: 'mock-ade',
+        aiTemperature: 0.2,
+        adeMaxSteps: 10
+      });
+      await sleep(500);
+      const test = await api.ai.test();
+      const provs = await api.ai.providers();
+      const providerIds = (Array.isArray(provs) ? provs : []).map(p => p.id);
+
+      // Open the isolated ADE workspace
+      await c.workspace.openFolder(adeDir);
+      await sleep(900);
+      c.ai.toggle(true);
+      c.ai.newTask();
+      await sleep(350);
+      const headerTitle = document.querySelector('#ai-panel .ai-title')?.textContent || '';
+      const modeText = document.querySelector('#ai-panel [data-role="mode"]')?.textContent || '';
+      const taskViewVisible = !!document.querySelector('.ade-tasks-view');
+      const heroText = document.querySelector('#ai-panel .ade-hero')?.innerText || '';
+
+      // Provide a prompt through the real composer and dispatch with the send button
+      const input = document.querySelector('#ai-panel [data-role="input"]');
+      input.value = 'ADE_SMOKE_TASK 请把 hello.txt 中的 hello 改成 hello ADE，创建 ade-note.txt，并运行 node -v 验证。';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await sleep(150);
+      const sendBtn = document.querySelector('#ai-panel [data-ade-act="send"]');
+      const sendEnabled = sendBtn && !sendBtn.disabled;
+      sendBtn?.click();
+      let finalState = null;
+      let permApproved = 0;
+      for (let i = 0; i < 160; i++) {
+        await sleep(250);
+        // Approve ADE permission dialogs (ask mode) through the real overlay UI
+        const allowBtn = [...document.querySelectorAll('.modal .modal-actions .btn-primary')].find(b => /允许/.test(b.textContent || ''));
+        if (allowBtn) {
+          allowBtn.click();
+          permApproved++;
+          await sleep(120);
+          continue;
+        }
+        const s = c.ai.getCurrentSession();
+        if (s && ['done', 'failed', 'cancelled'].includes(s.status)) { finalState = s; break; }
+      }
+      await sleep(500);
+      const sess = c.ai.getCurrentSession() || finalState || {};
+      const planSteps = document.querySelectorAll('#ai-panel .ade-plan-step').length;
+      const toolCards = document.querySelectorAll('#ai-panel .ade-tool-card').length;
+      const finalText = document.querySelector('#ai-panel .ade-final-bubble')?.innerText || '';
+      const changeRows = [...document.querySelectorAll('#ai-panel .ade-change-row')].map(r => r.dataset.adeChange || '');
+      const taskItems = document.querySelectorAll('.ade-task-item').length;
+      const helloAfter = String(await api.fs.readFile(adeDir + '/hello.txt'));
+      const noteExists = (await api.fs.stat(adeDir + '/ade-note.txt')).exists;
+      const eventKinds = (sess.events || []).map(e => e.kind);
+      const events = sess.events || [];
+
+      // Open the diff view for hello.txt from the change list
+      const row = [...document.querySelectorAll('#ai-panel .ade-change-row')].find(r => (r.dataset.adeChange || '') === 'hello.txt');
+      row?.click();
+      await sleep(1300);
+      const diffBanner = document.querySelector('.diff-banner')?.innerText || '';
+      const diffHasOriginal = [...document.querySelectorAll('.diff-editor-host .view-lines, .diff-host .view-lines')].length >= 1;
+
+      // Roll back the mission to the pre-task snapshot
+      const rb = await api.ade.rollback(sess.id);
+      await sleep(500);
+      const sessAfterRb = await api.ade.get(sess.id);
+      await c.ai.openSession(sess.id);
+      await sleep(450);
+      const helloRestored = String(await api.fs.readFile(adeDir + '/hello.txt'));
+      const noteAfterRb = (await api.fs.stat(adeDir + '/ade-note.txt')).exists;
+      const rolledUi = document.querySelector('#ai-panel .ade-mission-card')?.innerText || '';
+
+      // Cancellation: start a slow mission, cancel while the model is thinking
+      c.ai.newTask();
+      await sleep(200);
+      const slow = await api.ade.start({ prompt: 'SLOW_TASK 测试取消', workspace: adeDir, mode: 'full-auto', context: {} });
+      await sleep(450);
+      const cancelRes = await api.ade.cancel(slow.session.id);
+      await sleep(900);
+      const slowSess = await api.ade.get(slow.session.id);
+      const slowState = c.ai.getCurrentSession();
+
+      await c.workspace.openFolder(demoWs);
+      await sleep(900);
+
+      return {
+        testOk: !!test?.ok, providerCount: providerIds.length, providerIds,
+        headerTitle, modeText, taskViewVisible, heroText: heroText.slice(0, 80),
+        sendEnabled, permApproved,
+        status: sess.status, error: sess.error || '', planSteps, planLen: (sess.plan || []).length,
+        toolCards, finalText: finalText.slice(0, 120), changeRows, taskItems,
+        helloAfter, noteExists, eventKinds: eventKinds.slice(0, 20),
+        diffBanner: diffBanner.slice(0, 120), diffHasOriginal,
+        rbOk: !!rb?.ok, rbRestored: rb?.restored, rolledBack: !!sessAfterRb?.rolledBack,
+        helloRestored, noteAfterRb, rolledUi: rolledUi.slice(0, 80),
+        cancelOk: !!cancelRes?.ok, slowStatus: slowSess?.status, slowFinal: slowSess?.final || ''
+      };
+    })()`);
+  } catch (err) { ade = { err: err.message }; }
+  record('LLM 服务：本地/在线供应商与连接测试', !!ade && !ade.err && ade.testOk && ade.providerCount >= 10 && ade.providerIds.includes('local') && ade.providerIds.includes('openai'), ade.err || `连接=${ade.testOk} · 供应商=${ade.providerCount}`);
+  record('ADE 控制台与任务列表界面', !!ade && !ade.err && ade.headerTitle === 'Nova ADE' && ade.taskViewVisible && ade.sendEnabled && /交给 ADE 一个目标/.test(ade.heroText), ade.err || `标题=${ade.headerTitle} · 模式=${ade.modeText}`);
+  record('ADE 自主任务：规划 → 读/改/写文件 → 运行命令 → 汇报', !!ade && !ade.err && ade.status === 'done' && ade.planSteps >= 4 && ade.toolCards >= 4 && ade.eventKinds.includes('thought') && ade.eventKinds.includes('tool-end') && ade.eventKinds.includes('command') && ade.eventKinds.includes('final') && ade.helloAfter.includes('hello ADE') && ade.noteExists && ade.changeRows.length === 2 && ade.taskItems >= 1 && ade.permApproved >= 2 && /完成/.test(ade.finalText), ade.err || `状态=${ade.status} · 计划=${ade.planSteps} · 工具卡=${ade.toolCards} · 权限确认=${ade.permApproved} · 请求数=${mockLlmRequests.length} · 变更=${(ade.changeRows || []).join(',')} · 文件=${ade.helloAfter?.trim()} · 汇报=${ade.finalText?.replace(/\s+/g, ' ').slice(0, 50)}${ade.error ? ' · err=' + ade.error : ''}`);
+  record('ADE 变更 Diff 视图与快照回滚', !!ade && !ade.err && /ADE 变更/.test(ade.diffBanner) && /hello\.txt/.test(ade.diffBanner) && ade.rbOk && ade.rolledBack && ade.helloRestored.trim() === 'hello' && ade.noteAfterRb === false && /已回滚/.test(ade.rolledUi), ade.err || `Diff=${ade.diffBanner?.slice(0, 40)} · 回滚文件=${ade.rbRestored} · 恢复=${JSON.stringify(ade.helloRestored?.trim())} · 新文件仍存在=${ade.noteAfterRb}`);
+  record('ADE 任务取消', !!ade && !ade.err && ade.cancelOk && ade.slowStatus === 'cancelled', ade.err || `取消后状态=${ade.slowStatus}`);
 
   // 5. Quick open through the command palette (real keyboard path)
   const quick = await evaluate(`(async () => {
@@ -372,7 +567,7 @@ async function run() {
   record('集成终端（node-pty 真实 PTY 回显）', pty.ok, pty.ok ? (pty.tail || '') : (pty.err || pty.tail || '未收到回显'));
 
 
-  /* ============================ NovaCode 1.1 checks ============================ */
+  /* ============================ Nova ADE 2.0 checks ============================ */
   const SYNC_DIR = path.join(TMP, 'sync-folder');
   fs.mkdirSync(SYNC_DIR, { recursive: true });
 
@@ -451,7 +646,7 @@ async function run() {
   record('JSON 配置中心窗口（6 个配置文件）', cfg.uiOpen && cfg.tabCount === 6, cfg.err || `打开=${cfg.uiOpen} · 标签=${cfg.tabCount}`);
   record('自定义快捷键 / 主题 / 片段即时生效', cfg.keyCustom && cfg.defaultKey && cfg.themeUi === '#0b1f2a' && cfg.snip, cfg.err || `快捷键=${cfg.keyCustom} · 默认键=${cfg.defaultKey} · 主题变量=${cfg.themeUi} · 片段=${cfg.snip}`);
   record('远程主机配置与侧栏视图', cfg.remoteProfile && cfg.remoteCards >= 1 && String(cfg.remoteText || '').includes('Probe Host'), cfg.err || `档案=${cfg.remoteProfile} · 卡片=${cfg.remoteCards}`);
-  record('配置备份同步到文件夹并恢复', cfg.pushDir && Array.isArray(cfg.pullFiles) && cfg.pullFiles.length === 6 && cfg.clearedUser === 0 && cfg.restored, cfg.err || `push→${cfg.pushDir ? 'NovaCode-config' : '失败'} · pull=${(cfg.pullFiles || []).length} 文件 · 恢复=${cfg.restored}`);
+  record('配置备份同步到文件夹并恢复', cfg.pushDir && Array.isArray(cfg.pullFiles) && cfg.pullFiles.length === 6 && cfg.clearedUser === 0 && cfg.restored, cfg.err || `push→${cfg.pushDir ? 'NovaADE-config' : '失败'} · pull=${(cfg.pullFiles || []).length} 文件 · 恢复=${cfg.restored}`);
 
   // 12. Interface language: English / Japanese / custom locale file / back to Chinese
   let loc = null;
@@ -651,6 +846,7 @@ async function run() {
 }
 
 async function cleanup() {
+  stopMockLLM();
   // Fire-and-forget window close: the page may disappear before the CDP reply arrives.
   try { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ id: ++msgId, method: 'Runtime.evaluate', params: { expression: 'window.nova.window.close()' } })); } catch (_) { /* noop */ }
   await sleep(500);
@@ -674,8 +870,10 @@ async function cleanup() {
 }
 
 try {
-  console.log('NovaCode 冒烟测试');
+  console.log('Nova ADE 冒烟测试');
   console.log(`  临时数据目录：${USER_DATA}`);
+  await startMockLLM();
+  console.log(`  模拟 LLM 服务：${MOCK_BASE}`);
   await run();
 } catch (err) {
   record('冒烟测试执行', false, err.message);
